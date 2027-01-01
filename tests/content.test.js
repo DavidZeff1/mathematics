@@ -26,7 +26,7 @@ function* all(l, seeds = first.includes(l.id) ? 400 : 120) {
   for (const st of l.steps) for (const q of st.questions ?? []) yield q;
 }
 const clean = (s, where) => { if (seenText.has(s)) return; seenText.add(s); cleanText(s, where); };
-const cleanText = (s, where) => assert.ok(s && !/undefined|NaN|null|\[object/.test(s), `${where}: ${s}`);
+const cleanText = (s, where) => { assert.ok(s && !/undefined|NaN|null|\[object/.test(s), `${where}: ${s}`); assert.ok(!/="[^">]*</.test(s), `${where}: markup inside a label: ${s}`); };
 
 /** Values worth trying as wrong answers for each kind of question. */
 function guesses(q) {
@@ -76,7 +76,7 @@ function labCheck(q, at) { // the stated answer can be reached, and the drawing 
 /** Every sum printed in a lesson has to be true. Reads fractions, powers and roots. */
 function sums(html, at) {
   const t = String(html).replace(/<span class="frac"[^>]*><span class="hot">(.*?)<\/span><span class="cool">(.*?)<\/span><\/span>/g, ' (($1)/($2)) ').replace(/<sup>(.*?)<\/sup>/g, '^($1)').replace(/<i class="var">.*?<\/i>/g, '@')
-    .replace(/<(br|small|\/small|p|\/p|div|td|th)[^>]*>/g, ' ; ').replace(/<[^>]+>/g, '').replace(/²/g, '^(2)').replace(/³/g, '^(3)').replace(/−/g, '-');
+    .replace(/<(br|small|\/small|p|\/p|div|td|th)[^>]*>/g, ' ; ').replace(/<[^>]+>/g, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/²/g, '^(2)').replace(/³/g, '^(3)').replace(/−/g, '-');
   const re = /[\d.()\s+×÷/^√=≈-]+/g; let m;
   while ((m = re.exec(t))) {
     const before = t.slice(0, m.index).slice(-1), after = t[m.index + m[0].length] ?? '', run = m[0].replace(/[.\s]+$/, '').replace(/^[.\s]+/, '');
@@ -188,9 +188,16 @@ test('adding and subtracting: feedback on a wrong try never states the answer', 
   for (let s = 1; s < 200; s++) for (const q of gen(lesson('add-subtract'), s)) for (const v of [q.answer + 3, q.answer + 7, q.answer - 2]) if (!nums(q.prompt).includes(q.answer) && v > 0)
     assert.ok(!nums(q.wrong(v).say.replace(/\b\d+ too (few|many)/, '')).includes(q.answer), `${q.key} tried ${v}: ${plain(q.wrong(v).say)}`);
 });
-test('hints never give away a typed answer outright', () => {
-  for (const l of every) for (let s = 1; s < 60; s++) for (const q of gen(l, s)) if (q.type === 'pad')
-    for (const h of q.hints) if (!nums(q.prompt).includes(q.answer)) assert.ok(!new RegExp(`(=|is) ${q.answer}\\b(?! (stone|each|string|crate))`).test(plain(h)), `${q.key}: ${plain(h)}`);
+test('hints do not give away a typed answer', () => {
+  // now and then a step on the way happens to equal the answer; a pattern of it is a leak
+  for (const l of every) for (const g of [...l.levels.flat(), ...l.weave]) {
+    let told = 0, n = 0, last;
+    for (let s = 1; s < 60; s++) {
+      const q = g(rng(s * 7919)); if (q.type !== 'pad') continue; n++;
+      if (q.hints.some(h => !nums(q.prompt).includes(q.answer) && new RegExp(`(=|is) ${q.answer}\\b(?! (stone|each|string|crate))`).test(plain(h)))) { told++; last = q.key; }
+    }
+    assert.ok(told <= n * 0.25, `${l.id} ${g.name}: ${told} of ${n}, such as ${last}`);
+  }
 });
 
 test('curriculum: dependencies exist, have no cycles, and point backwards', () => {

@@ -1,7 +1,7 @@
 // Notation helpers for lesson text. The colours match the things on the stage:
 // vermilion = pieces used / sealed crates, teal = size of cut / loose stones.
 export const frac = (k, n) =>
-  `<span class="frac" role="img" aria-label="${k} over ${n}"><span class="hot">${k}</span><span class="cool">${n}</span></span>`;
+  `<span class="frac" role="img" aria-label="${words(k)} over ${words(n)}"><span class="hot">${k}</span><span class="cool">${n}</span></span>`;
 export const hot = s => `<b class="hot">${s}</b>`;
 export const cool = s => `<b class="cool">${s}</b>`;
 export const X = '<i class="var">x</i>';
@@ -20,3 +20,6 @@ export const equation = (l, r, sign = '=') => eq(`${side(l)} ${sign} ${side(r)}`
 const ones = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 export const word = n => ones[n] ?? String(n);
 export const some = (n, thing, many = thing + 's') => `${n} ${n === 1 ? thing : many}`;
+
+/** markup as plain words, for labels that are only read aloud */
+function words(s) { return String(s).replace(/ over [^"]*">/g, '').replace(/<[^>]+>/g, '').replace(/"/g, ''); }

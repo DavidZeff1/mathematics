@@ -112,7 +112,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;background:var(--yell
 .dial{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:0 12px;align-items:center;width:min(100%,430px)}.dial label{grid-column:1/4;text-align:center}
 .gridline{fill:none;stroke:#8d9391;stroke-width:1;opacity:.55}text.tick{fill:#43484e}.narrow{width:100%;margin-inline:auto}
 .tab{border-collapse:collapse;margin-inline:auto;font-size:18px}.tab th,.tab td{padding:6px 14px;text-align:center;border-bottom:1.5px dashed var(--graphite)}.tab th{border-bottom:2px solid var(--ink)}.tab .lit{background:var(--yellow);font-weight:700}
-.machine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;font-size:22px;padding:10px 0}.machine .box{background:var(--box-yellow) center/100% 100% no-repeat;padding:12px 18px 14px;font-weight:700}.machine i{font-style:normal}
+.machine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;font-size:22px;padding:10px 0}.machine .box{background:var(--box-yellow) center/100% 100% no-repeat;padding:12px 18px 14px;font-weight:700}.machine i{font-style:normal}.machine .go{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.pair .machine{font-size:18px;gap:6px;flex-direction:column}
 sup{font-size:.68em;line-height:0;vertical-align:.55em}.says .tab,.says .machine{margin-top:12px;font-size:17px}
 .net .count{text-align:center;font-size:19px}.net .grip{cursor:grab}.net .controls .row{gap:10px 26px}.net .controls .row .row{gap:8px}
 .share{display:flex;gap:6px;align-items:center}
@@ -200,3 +200,4 @@ sup{font-size:.68em;line-height:0;vertical-align:.55em}.says .tab,.says .machine
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .dial label{margin-bottom:5px}
 .shown .pic,.lab .plot-pic{max-height:300px}.pair .plot-pic{max-height:none}.pair .plot-pic .bold{font-size:25px}
+.pair .machine,.pair .machine .go{gap:2px}.pair .machine .go{flex-direction:column}.pair .machine i{transform:rotate(90deg);line-height:1}

@@ -4,7 +4,7 @@
 //   extra:   other starting state        actions: [{ label, run(s, r), when(s) }]
 //   scene:   s => picture                say: s => words under it
 //   drag:    s => [{ at: [x, y], to: (x, y) => changes }]
-//   note:    s => a name for what was just tried; s.tried counts different ones
+//   note:    s => a name for what was just tried; s.seen lists them, s.tried counts them
 //   value:   s => the answer, when a question uses it
 import { picture } from './pictures.js';
 import { frameOf } from './plots.js';
@@ -14,14 +14,14 @@ import { el, at, hold } from './dom.js';
 
 /** The state on its own, with no page attached, so tests can use it too. */
 export function core({ params = {}, extra = {}, actions = [], note }, r) {
-  const s = { moves: 0, tried: 0, ...extra, ...Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.at ?? p.lo])) }, seen = new Set();
+  const s = { moves: 0, tried: 0, seen: [], ...extra, ...Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.at ?? p.lo])) }, seen = new Set();
   const snap = (k, v) => { const { lo, hi, step = 1 } = params[k]; return +Math.max(lo, Math.min(hi, lo + Math.round((v - lo) / step) * step)).toFixed(6); };
   return {
     s,
     change(patch) {
       const next = Object.fromEntries(Object.entries(patch).map(([k, v]) => [k, params[k] ? snap(k, v) : v]));
       if (Object.entries(next).every(([k, v]) => s[k] === v)) return false;
-      Object.assign(s, next); s.moves++; const n = note?.(s); if (n !== null && n !== undefined) seen.add(String(n)); s.tried = seen.size; return true;
+      Object.assign(s, next); s.moves++; const n = note?.(s); if (n !== null && n !== undefined) seen.add(String(n)); s.tried = seen.size; s.seen = [...seen]; return true;
     },
     act(i) { const a = actions[i]; return (!a.when || a.when(s)) && this.change(a.run(s, r)); },
   };

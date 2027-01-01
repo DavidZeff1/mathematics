@@ -172,4 +172,4 @@ export function dicePic({ d }) {
 /* ---------- words and numbers in rows ---------- */
 export const tablePic = ({ head: h, rows, mark = [] }) => `<table class="tab">${h ? `<thead><tr>${h.map(c => `<th>${c}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.map((r, i) => `<tr>${r.map((c, j) => `<td${mark.some(([a, b]) => (a === null || a === i) && (b === null || b === undefined || b === j)) ? ' class="lit"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 /** vals has one more entry than steps: what goes in, what each box hands on */
-export const machinePic = ({ steps, vals }) => `<div class="machine">${vals.map((v, i) => `<b>${v}</b>${steps[i] !== undefined ? `<span class="box">${steps[i]}</span>` : ''}`).join('<i>→</i>').replace(/<\/b><span/g, '</b><i>→</i><span')}</div>`;
+export const machinePic = ({ steps, vals }) => `<div class="machine">${vals.map((v, i) => `${v === '' ? '' : `<b>${v}</b>`}${steps[i] === undefined ? '' : `<span class="go"><i>→</i><span class="box">${steps[i]}</span>${vals[i + 1] === '' && steps[i + 1] !== undefined ? '' : '<i>→</i>'}</span>`}`).join('')}</div>`;

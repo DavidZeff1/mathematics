@@ -22,6 +22,15 @@ import similarity from './similarity.js';
 import symmetry from './symmetry.js';
 import circles from './circles.js';
 import volume from './volume.js';
+import functions from './functions.js';
+import graphs from './graphs.js';
+import quadratics from './quadratics.js';
+import exponentials from './exponentials.js';
+import logarithms from './logarithms.js';
+import functionChanges from './function-changes.js';
+import polynomials from './polynomials.js';
+import rational from './rational.js';
+import sequences from './sequences.js';
 
-export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems, angles, triangles, area, pythagoras, quadrilaterals, similarity, symmetry, circles, volume];
+export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems, angles, triangles, area, pythagoras, quadrilaterals, similarity, symmetry, circles, volume, functions, graphs, quadratics, exponentials, logarithms, functionChanges, polynomials, rational, sequences];
 export const lesson = id => lessons.find(l => l.id === id);
