@@ -2,7 +2,7 @@
 // Generates thousands of questions and checks the maths independently of the lesson text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lessons } from '../js/lessons/index.js';
+import { lessons, lesson } from '../js/lessons/index.js';
 import { islands, topics, topic } from '../js/world/curriculum.js';
 import { picture as draw } from '../js/instruments/pictures.js';
 import { rng } from '../js/engine/sketch.js';
@@ -58,7 +58,7 @@ for (const l of lessons) test(`${l.id}: every question is sound`, () => {
 const gen = (l, s) => l.levels.flat().concat(l.weave).map(g => g(rng(s * 104729)));
 const nums = s => plain(s).match(/\d+/g)?.map(Number) ?? [];
 test('place value: answers match the prompts, recomputed', () => {
-  for (let s = 1; s < 400; s++) for (const q of gen(lessons[0], s)) {
+  for (let s = 1; s < 400; s++) for (const q of gen(lesson('place-value'), s)) {
     const p = plain(q.prompt), n = nums(q.prompt);
     if (q.key.startsWith('read')) assert.equal(q.answer, q.opts.show.n);
     if (q.key.startsWith('build')) assert.equal(q.answer, n[0]);
@@ -75,16 +75,29 @@ test('place value: answers match the prompts, recomputed', () => {
     }
   }
 });
+test('adding and subtracting: answers match the prompts, recomputed', () => {
+  for (let s = 1; s < 400; s++) for (const q of gen(lesson('add-subtract'), s)) {
+    const [a, b] = nums(q.prompt);
+    if (q.key.startsWith('add')) assert.equal(q.answer, a + b, q.key);
+    if (q.key.startsWith('sub')) { assert.equal(q.answer, a - b, q.key); assert.ok(q.answer > 0); }
+    if (q.key.startsWith('strings')) assert.equal(q.answer, a + (/added/.test(q.prompt) ? 1 : -1) * b * 10);
+    for (const st of q.steps) if (st.show?.counts) { // an untraded or untied heap is still the same stars
+      const total = st.show.counts.reduce((t, c) => t * 10 + c, 0);
+      assert.ok(q.key.startsWith('add') ? total === a + b : total === a, `${q.key} heap ${st.show.counts}`);
+    }
+  }
+});
 test('fractions: answers match the prompts, recomputed', () => {
-  for (let s = 1; s < 400; s++) for (const q of gen(lessons[1], s)) {
+  for (let s = 1; s < 400; s++) for (const q of gen(lesson('fractions'), s)) {
     if (q.key.startsWith('big')) { const [a, b] = q.opts.options.map(o => o.v.split('/').map(Number)); const w = a[0] / a[1] > b[0] / b[1] ? a : b; assert.equal(q.answer, w.join('/')); }
     if (q.key.startsWith('of')) { const [a, b, N] = q.key.slice(2).split(/[/-]/).map(Number); assert.equal(q.answer * b, N * a); assert.equal(nums(q.prompt)[0], N); }
+    if (q.key.startsWith('stays')) { const [N, , b] = nums(q.prompt); assert.equal(q.answer * b, N * (b - 1)); }
     if (q.key.startsWith('tenth')) assert.equal(q.answer * 10, nums(q.prompt)[0]);
   }
 });
 test('equations: unique whole solution, and every step of the working keeps it', () => {
   const val = (e, x) => e.split('+').reduce((t, p) => { p = p.trim(); return t + (p.includes('x') ? (parseInt(p) || 1) * x : +p); }, 0);
-  for (let s = 1; s < 400; s++) for (const q of gen(lessons[2], s)) {
+  for (let s = 1; s < 400; s++) for (const q of gen(lesson('equations'), s)) {
     if (!['balance', 'pad'].includes(q.type)) continue;
     const src = q.type === 'balance' ? q.steps[0].say : q.opts.show.html;
     const [l, r] = plain(src).replace(/^.*:/, '').split('='), x = q.answer;
@@ -99,6 +112,10 @@ test('equations: unique whole solution, and every step of the working keeps it',
     if (q.type !== 'pad' || q.from) continue;
     assert.ok(q.steps.at(-1).show.tryX === x);
   }
+});
+test('adding and subtracting: feedback on a wrong try never states the answer', () => {
+  for (let s = 1; s < 200; s++) for (const q of gen(lesson('add-subtract'), s)) for (const v of [q.answer + 3, q.answer + 7, q.answer - 2]) if (!nums(q.prompt).includes(q.answer) && v > 0)
+    assert.ok(!nums(q.wrong(v).say.replace(/\b\d+ too (few|many)/, '')).includes(q.answer), `${q.key} tried ${v}: ${plain(q.wrong(v).say)}`);
 });
 test('hints never give away a typed answer outright', () => {
   for (const l of lessons) for (let s = 1; s < 200; s++) for (const q of gen(l, s)) if (q.type === 'pad')
@@ -119,9 +136,12 @@ test('unlocking: finished lessons form an unbroken path, and progress persists',
   const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
   progress.setBuilt(['counting', ...lessons.map(l => l.id)]); progress.load();
   const st = progress.status;
-  assert.deepEqual(['counting', 'place-value', 'fractions', 'equations'].map(st), ['open', 'locked', 'locked', 'locked']);
-  progress.complete('counting'); assert.equal(st('place-value'), 'open'); assert.equal(st('fractions'), 'locked'); assert.deepEqual(progress.missing('fractions'), ['place-value']);
-  progress.complete('place-value', 'known'); assert.equal(st('fractions'), 'open'); assert.equal(st('equations'), 'locked'); assert.equal(st('add-subtract'), 'sketch');
+  assert.deepEqual(['counting', 'place-value', 'add-subtract', 'fractions', 'equations'].map(st), ['open', 'locked', 'locked', 'locked', 'locked']);
+  progress.complete('counting'); assert.equal(st('place-value'), 'open'); assert.equal(st('fractions'), 'locked'); assert.deepEqual(progress.missing('fractions'), ['add-subtract']);
+  progress.complete('place-value', 'known'); assert.equal(st('add-subtract'), 'open'); assert.equal(st('fractions'), 'locked');
+  progress.bookmark('fractions', 2); assert.equal(st('fractions'), 'open', 'a lesson already begun stays open'); progress.bookmark('fractions', 0);
+  progress.complete('fractions'); assert.equal(st('equations'), 'open', 'finishing fractions vouches for adding'); assert.equal(st('add-subtract'), 'open'); delete progress.get().topics.fractions;
+  progress.complete('add-subtract'); assert.equal(st('fractions'), 'open'); assert.equal(st('equations'), 'locked'); assert.equal(st('multiply-divide'), 'sketch');
   progress.complete('fractions'); assert.equal(st('equations'), 'open');
   progress.load(); assert.equal(st('place-value'), 'known'); assert.equal(st('equations'), 'open');
   assert.ok(!progress.due('fractions')); assert.ok(progress.due('fractions', Date.now() + 2 * 864e5));

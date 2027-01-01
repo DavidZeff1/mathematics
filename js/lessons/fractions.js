@@ -111,6 +111,21 @@ const tenthOf = r => {
   };
 };
 
+const staysBehind = r => {
+  const b = pick(r, [3, 4, 5]), each = int(r, 6, 12), N = b * each, ans = N - each;
+  return {
+    key: `stays${b}-${N}`, from: 'add-subtract', type: 'pad', answer: ans, opts: { unit: 'barrels' },
+    prompt: `${cool(N)} barrels come down the river and ${frac(1, b)} of them turn off to the mill. The rest carry on to the sea. How many is that?`,
+    wrong: v => v === each ? { say: `That’s what goes to the mill. The question is about the ones that carry on.`, show: bars([1, b, 'to the mill', each], [b - 1, b, 'to the sea', each]) }
+      : v === N - b ? { say: `That takes ${b} barrels away. But ${frac(1, b)} isn’t ${b} barrels: it’s one of ${b} equal shares, and each share is ${each}.`, show: bars([1, b, 'to the mill', each]) }
+        : v === N + each ? { say: `That adds the mill’s share on. Those barrels leave the river.`, show: bars([b - 1, b, 'to the sea', each]) }
+          : { say: `Put them back to check: ${v} and the mill’s ${each} make ${v + each}, but ${N} came down.`, show: bars([1, b, 'to the mill', each], [b - 1, b, 'to the sea', each]) },
+    hints: [`There are two steps. How many barrels go to the mill?`, `Shared into ${b} equal groups, ${N} barrels make ${each} in each. The mill takes one group away.`],
+    steps: [{ say: `${frac(1, b)} of ${N}: share it into ${b} equal groups of ${each}. One group goes to the mill.`, show: bars([1, b, 'to the mill', each]) }, { say: `The rest: ${N} − ${each} = ${cool(ans)}.`, show: bars([b - 1, b, 'to the sea', each]) }],
+    right: `${N} − ${each} = ${ans}. That’s also ${frac(b - 1, b)} of ${N}.`, rightShow: bars([b - 1, b, 'to the sea', each]),
+  };
+};
+
 const challenge = [{
   key: 'join', type: 'river', answer: [5, 6], ok: v => same(v, [5, 6]),
   prompt: `The worst break in the delta. Two old stones once filled it: one was ${frac(1, 2)} of a slab, the other ${frac(1, 3)}. You have one new slab, and every cut must be the same size. Find pieces that fill the break exactly.`,
@@ -156,5 +171,5 @@ export default {
     [r => { const [a, b] = nice(r); return recut(a, b, int(r, 2, Math.min(4, Math.floor(12 / b)))); }, r => recut(...pick(r, [[2, 3, 2], [3, 4, 2], [2, 5, 2], [3, 4, 3], [2, 3, 4], [5, 6, 2], [3, 5, 2]]))],
     [r => ofAmount(...pick(r, [[2, 3], [3, 4], [2, 5], [3, 5]]), int(r, 3, 8)), r => bigger(r, ...pick(r, [[[2, 3], [3, 4]], [[1, 2], [3, 8]], [[3, 4], [5, 8]], [[1, 2], [5, 9]], [[2, 3], [7, 12]], [[2, 5], [1, 2]]]))],
   ],
-  weave: [tenthOf],
+  weave: [tenthOf, staysBehind],
 };

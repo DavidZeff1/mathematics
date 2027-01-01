@@ -20,7 +20,7 @@ Then open http://localhost:8000. Any static host works, including GitHub Pages.
 |---|---|
 | Opening (counting) | Playable |
 | World map: 10 islands, 36 topics | All visible; unwritten topics are pencilled in |
-| Place value, Fractions, Solving equations | Complete lessons |
+| Place value, Adding and subtracting, Fractions, Solving equations | Complete lessons |
 | Placement check, spaced review, saved progress | Working |
 
 Progress is stored in the browser's `localStorage`. Nothing leaves the device.

@@ -41,20 +41,23 @@ export const bookmarked = id => state.at[id] ?? 0;
 
 /** Lessons not yet written are looked through to whatever they depend on,
  *  so the path between finished lessons is never blocked by a missing one. */
+const restsOn = (id, n) => topic(id).needs.some(m => m === n || restsOn(m, n));
+/** Restored, or vouched for by something later that was restored. */
+const covered = n => has(n) || Object.keys(state.topics).some(t => topic(t) && restsOn(t, n));
 export function met(id) {
-  return topic(id).needs.every(n => has(n) || (!built.has(n) && met(n)));
+  return topic(id).needs.every(n => covered(n) || (!built.has(n) && met(n)));
 }
 /** The finished lessons that still stand between the learner and this topic. */
 export function missing(id) {
   const out = new Set();
-  const walk = t => topic(t).needs.forEach(n => { if (has(n)) return; if (built.has(n)) out.add(n); else walk(n); });
+  const walk = t => topic(t).needs.forEach(n => { if (covered(n)) return; if (built.has(n)) out.add(n); else walk(n); });
   walk(id);
   return [...out];
 }
 /** done | known | open | sketch (reachable, not written) | locked */
 export function status(id) {
   if (has(id)) return state.topics[id].status;
-  if (!met(id)) return 'locked';
+  if (!met(id) && !state.at[id]) return 'locked';
   return built.has(id) ? 'open' : 'sketch';
 }
 export const next = () => topics.find(t => status(t.id) === 'open');

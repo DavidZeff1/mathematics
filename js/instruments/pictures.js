@@ -14,7 +14,7 @@ const svg = (w, h, body, label, cls = '') =>
 export const PLACE = { 1: 'loose stars', 5: 'strings of five', 10: 'strings of ten', 100: 'sheets of a hundred' };
 const SHELF = { w: 146, h: 190 };
 
-export function looseSpot(i) { return [34 + (i % 3) * 39, 160 - Math.floor(i / 3) * 42]; }
+const looseSpot = (i, many) => (many ? [28 + (i % 4) * 30, 168 - Math.floor(i / 4) * 34] : [34 + (i % 3) * 39, 160 - Math.floor(i / 3) * 42]);
 const string = (x, size, n, top = 14) => {
   const gap = 166 / (size - 1);
   let s = stroke(smooth([[x, top - 6], [x + 1.5, top + 80], [x - 1, top + 172]]), { w: 1.4 });
@@ -31,8 +31,8 @@ export function shelf(value, count, base = 10) {
   const { w, h } = SHELF;
   let s = stroke(poly([[6, h], [w - 6, h]], { closed: false }), { w: 3 }) + line(10, h, 10, h + 8) + line(w - 10, h, w - 10, h + 8);
   for (let i = 0; i < count; i++) {
-    if (value === 1) { const [x, y] = looseSpot(i); s += `<g data-loose="${i}">${print(star(x, y, 15, i * 9 + 4), 'w-star', { off: 1.6, w: 1.8 })}</g>`; }
-    else if (value === base) s += `<g data-bundle="${i}">${string(w / 2 - (count - 1) * 7 + i * 14, base, i)}</g>`;
+    if (value === 1) { const [x, y] = looseSpot(i, count > 12); s += `<g data-loose="${i}">${print(star(x, y, count > 12 ? 12 : 15, i * 9 + 4), 'w-star', { off: 1.6, w: 1.8 })}</g>`; }
+    else if (value === base) s += `<g data-bundle="${i}">${string(w / 2 + (i - (count - 1) / 2) * Math.min(14, 124 / count), base, i)}</g>`;
     else s += `<g data-bundle="${i}">${sheet(12 + (i % 3) * 42, h - 44 - Math.floor(i / 3) * 44)}</g>`;
   }
   return s;

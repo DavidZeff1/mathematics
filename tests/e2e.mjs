@@ -44,6 +44,7 @@ const wrongFor = q => q.type === 'choice' ? q.opts.find(o => o !== q.answer) : q
 /** What to do on each hands-on step, by lesson and step number. */
 const hands = {
   'place-value': { 0: p => many(p, '#thread-next', 30), 1: p => many(p, '[data-add="1"]', 5), 2: p => many(p, '[data-take="1"]', 3), 3: p => p.click('#swap'), 5: async p => { await many(p, '[data-add="0"]', 2); await many(p, '[data-add="2"]', 4); } },
+  'add-subtract': { 0: async p => { await p.click('[data-pour="0"]'); await p.click('[data-pour="1"]'); }, 1: async p => { await p.click('[data-pour="1"]'); await p.click('[data-pour="0"]'); }, 3: async p => { await p.click('[data-take="0"]'); await many(p, '[data-take="1"]', 2); }, 4: async p => { await p.click('[data-take="0"]'); await many(p, '[data-take="1"]', 8); } },
   fractions: { 0: async p => { await p.click('#lay'); await p.fill('#cuts', '4'); await many(p, '#lay', 2); }, 1: p => many(p, '#lay', 6), 2: async p => { await p.click('#lay'); for (const n of [3, 8, 6]) await p.fill('#cuts', String(n)); } },
   equations: { 0: async p => { await many(p, '#left-n', 3); await many(p, '#right-n', 3); }, 2: p => p.click('[data-share="2"]'), 3: async p => { await p.click('[data-share="2"]'); assert.match(await p.textContent('.nudge'), /won’t share/); await p.click('#both-n'); await p.click('[data-share="2"]'); }, 5: async p => { await p.click('#both-x'); await many(p, '#both-n', 2); await p.click('[data-share="2"]'); } },
 };
@@ -85,9 +86,9 @@ async function wayIn(name) {
   for (let i = 1; i < 10; i++) await p.locator('.first-star').nth(i).click();
   await p.click('#place'); await p.click('#begin');
   for (let i = 0; i < 2; i++) { const { q } = await info(p); await enter(p, q, q.answer); await p.click('#check'); }
-  await p.click('#unsure'); assert.match(await p.textContent('#note'), /place value.*fractions/s); await shot(p, `${name}-placement`); await p.click('#finish');
+  await p.click('#unsure'); assert.match(await p.textContent('#note'), /place value.*adding/s); await shot(p, `${name}-placement`); await p.click('#finish');
   await p.waitForSelector('[data-pip="place-value"].done');
-  await p.locator('#isle-delta').focus(); await p.keyboard.press('Enter'); await p.waitForSelector('#sheet [data-go=fractions]');
+  await p.locator('#isle-delta').focus(); await p.keyboard.press('Enter'); await p.waitForSelector('#sheet li.locked');
   await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => document.activeElement.id), 'isle-delta');
   await p.goto(url + '#equations'); await p.waitForSelector('.map'); // locked lessons can't be jumped to
   await p.click('#mute'); await p.reload(); assert.match(await p.textContent('#mute'), /off/);
@@ -110,7 +111,7 @@ async function byHand() { // dragging, with motion on
 }
 const jobs = [() => wayIn('desktop'), () => wayIn('phone'), byHand];
 if (only) jobs.splice(0, 3, ...(only === 'desktop' ? [jobs[0], jobs[2]] : [jobs[1]]));
-for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const [id, pre] of [['place-value', ['counting']], ['fractions', ['counting', 'place-value']], ['equations', ['counting', 'place-value', 'fractions']]]) jobs.push(() => playLesson(d, id, pre, plan));
+for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const [id, pre] of [['place-value', ['counting']], ['add-subtract', ['counting', 'place-value']], ['fractions', ['counting', 'place-value', 'add-subtract']], ['equations', ['counting', 'place-value', 'fractions']]]) jobs.push(() => playLesson(d, id, pre, plan));
 let failed = 0;
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { try { await jobs.shift()(); } catch (e) { failed++; console.log('FAIL', e.stack.split('\n').filter(l => !/node_modules/.test(l)).slice(0, 9).join('\n')); } } }));
 await browser.close(); server.close(); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

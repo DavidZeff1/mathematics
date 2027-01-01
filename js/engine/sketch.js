@@ -80,13 +80,16 @@ export const wren = () => `<svg class="wren" viewBox="0 0 84 76" aria-hidden="tr
 
 /** Uneven boxes for buttons and notes, handed to CSS as custom properties. */
 export function boxes() {
-  const box = (fill, line, seed, off = 1.6) => {
-    const d = poly([[1, 3.5], [99, 2], [98.8, 96], [1.2, 97]], { amp: 0.35, seed });
+  const box = (fill, line, seed, off = 1.6, tall = false) => {
+    // tall boxes stretch the drawing, so their edges sit closer to the rim
+    const d = poly(tall ? [[1, 1], [99, 0.5], [98.8, 99], [1.2, 99.5]] : [[1, 3.5], [99, 2], [98.8, 96], [1.2, 97]], { amp: tall ? 0.15 : 0.35, seed });
     return `url("data:image/svg+xml,${encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${d}" fill="${fill}" transform="translate(${off * 0.4} ${off})"/><path d="${d}" fill="none" stroke="${line}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`)}")`;
   };
   const ink = '#16233b', s = document.documentElement.style;
   s.setProperty('--box-paper', box('#f2f4ef', ink, 3, 0));
+  s.setProperty('--tall-paper', box('#f2f4ef', ink, 3, 0, true));
+  s.setProperty('--tall-aqua', box('#9fdcdc', ink, 12, 0, true));
   s.setProperty('--box-yellow', box('#ffc933', ink, 5));
   s.setProperty('--box-plain', box('#f2f4ef', ink, 8, 1.4));
   s.setProperty('--box-aqua', box('#9fdcdc', ink, 12));

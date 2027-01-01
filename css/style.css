@@ -63,20 +63,19 @@ text.num{font-family:var(--display)}text.var{font-family:var(--var);font-style:i
 .wash{position:fixed;inset:auto 0 0;height:var(--rise,8%);background:var(--wash);z-index:-1;transition:height 1.6s cubic-bezier(.3,.9,.3,1)}
 .lesson .wash::before{content:"";position:absolute;inset:-13px 0 auto;height:14px;background:radial-gradient(ellipse 46px 14px at 50% 100%,var(--wash) 98%,transparent) 0 0/78px 14px}
 .bar{display:flex;align-items:center;gap:4px 14px;padding:10px max(16px,3vw)}
-.bar h1{font-size:25px}.part{margin-left:auto;font-size:16px}
+.bar h1{font-size:25px}.bar .btn{white-space:nowrap}.part{margin-left:auto;font-size:16px}
 .sheet{max-width:1160px;margin:auto;padding:6px max(16px,3vw) 40px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
 .note{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:end}
 .wren{width:62px;height:auto}
-.words{background:var(--box-paper) center/100% 100% no-repeat;padding:15px 20px 17px;border-radius:4px;font-size:18px}
+.words{background:var(--tall-paper) center/100% 100% no-repeat;padding:15px 20px 17px;border-radius:4px;font-size:18px}
 .words p+p{margin-top:.55em}.lead{font-weight:700}
 .stage{display:grid;justify-items:center;align-content:center;gap:14px}
 .tool,.shown{width:100%;max-width:560px;margin:auto}.shown{display:grid;justify-items:center}
 .stage-svg{width:100%;touch-action:none}
 .reply{display:grid;gap:14px;align-content:start}
-.says{background:var(--box-paper) center/100% 100% no-repeat;padding:14px 20px 17px;animation:settle .32s ease-out}
+.says{background:var(--tall-paper) center/100% 100% no-repeat;padding:14px 20px 17px;animation:settle .32s ease-out}
 .says p+p,.says .pic,.says .bars,.says .pair,.says .big{margin-top:12px}.again{color:var(--graphite)}
-.says.right{background-image:var(--box-aqua)}
-.says.hint{background-image:var(--box-plain)}
+.says.right{background-image:var(--tall-aqua)}
 .step+.step{margin-top:12px;padding-top:12px;border-top:1.5px dashed var(--graphite)}
 .actions{display:flex;flex-wrap:wrap;gap:12px}
 @keyframes settle{from{transform:translateY(8px) rotate(.5deg);opacity:0}}
@@ -164,7 +163,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;background:var(--yell
 .map.whole .tag{transform-origin:0 84px;transform:scale(1.9)}
 .drafting{position:fixed;inset:0;width:100%;height:100%;z-index:-2}
 .veil{position:fixed;inset:0;z-index:4;background:#16233b80}
-.sheetlet{position:fixed;z-index:5;right:3vw;top:50%;translate:0 -50%;width:min(460px,94vw);max-height:92dvh;overflow:auto;background:var(--box-paper) center/100% 100% no-repeat;padding:26px 28px 22px;animation:settle .3s ease-out}
+.sheetlet{position:fixed;z-index:5;right:3vw;top:50%;translate:0 -50%;width:min(460px,94vw);max-height:92dvh;overflow:auto;background:var(--tall-paper) center/100% 100% no-repeat;padding:26px 28px 22px;animation:settle .3s ease-out}
 .sheetlet h2{font-size:36px;margin-bottom:6px}.stack{display:grid;gap:10px;justify-items:start;margin:16px 0}
 .topics{list-style:none;margin:14px 0}.topics li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1.5px dashed #8d9391}
 .topics b{display:block;font-size:18px}.topics span{font-size:15px;line-height:1.3;display:block}.topics .pig{fill:transparent}.topics .done .pig,.topics .known .pig{fill:var(--yellow)}
