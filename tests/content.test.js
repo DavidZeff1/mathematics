@@ -1,0 +1,136 @@
+// node --test tests/
+// Generates thousands of questions and checks the maths independently of the lesson text.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lessons } from '../js/lessons/index.js';
+import { islands, topics, topic } from '../js/world/curriculum.js';
+import { picture as draw } from '../js/instruments/pictures.js';
+import { rng } from '../js/engine/sketch.js';
+import { adaptive } from '../js/engine/adaptive.js';
+import * as progress from '../js/engine/progress.js';
+
+// Many wrong answers share a picture, so each distinct one is drawn and checked once.
+const drawn = new Map();
+const picture = show => { if (show.type === 'pair') return show.items.map(i => picture(i.show) + i.caption).join(''); const k = JSON.stringify(show); if (!drawn.has(k)) drawn.set(k, draw(show)); return drawn.get(k); };
+const seenText = new Set();
+const plain = s => String(s).replace(/<[^>]+>/g, '');
+const ok = (q, v) => (q.ok ? q.ok(v) : v === q.answer);
+function* all(l, seeds = 400) {
+  for (const gens of [...l.levels, l.weave]) for (const g of gens) for (let s = 1; s <= seeds; s++) yield g(rng(s * 7919));
+  for (const st of l.steps) for (const q of st.questions ?? []) yield q;
+}
+const clean = (s, where) => { if (seenText.has(s)) return; seenText.add(s); cleanText(s, where); };
+const cleanText = (s, where) => assert.ok(s && !/undefined|NaN|null|\[object/.test(s), `${where}: ${s}`);
+
+/** Values worth trying as wrong answers for each kind of question. */
+function guesses(q) {
+  if (q.type === 'choice') return q.opts.options.map(o => o.v);
+  if (q.type === 'pad') return [...Array(130).keys(), 306, 342, q.answer + 1, q.answer + 10, q.answer * 10, 1234, 9999];
+  if (q.type === 'board') return [...Array(130).keys(), q.answer + 1, q.answer - 10, +String(q.answer).split('').reverse().join('')].filter(v => v >= 0);
+  if (q.type === 'river') { const out = []; for (let n = q.opts.lockCuts ? q.opts.n : 1; n <= (q.opts.lockCuts ? q.opts.n : 12); n++) for (let k = 1; k <= n; k++) out.push([k, n]); return out; }
+  return [];
+}
+
+for (const l of lessons) test(`${l.id}: every question is sound`, () => {
+  const done = new Set();
+  for (const q of all(l)) {
+    if (done.has(q.key + q.type)) continue; done.add(q.key + q.type);
+    const at = `${l.id} ${q.key}`;
+    assert.ok(ok(q, q.answer), `${at}: own answer rejected`);
+    assert.ok(q.hints.length >= 2 && q.steps.length >= 2, `${at}: needs staged hints and working`);
+    for (const s of [q.prompt, q.right, ...q.hints]) clean(s, at);
+    for (const s of q.steps) { clean(s.say, at); if (s.show) clean(picture(s.show), at); }
+    if (q.rightShow) clean(picture(q.rightShow), at);
+    if (q.opts.show) clean(picture(q.opts.show), at);
+    if (q.type === 'choice') {
+      const o = q.opts.options;
+      assert.equal(new Set(o.map(x => x.v)).size, o.length, `${at}: duplicate options`);
+      assert.equal(o.filter(x => ok(q, x.v)).length, 1, `${at}: exactly one right option`);
+    }
+    if (q.type === 'river') assert.ok(q.answer[1] <= 12 && q.answer[0] * q.opts.gap[1] === q.answer[1] * q.opts.gap[0], `${at}: answer fills the gap`);
+    for (const v of guesses(q)) if (!ok(q, v)) {
+      const w = q.wrong(v); clean(w.say, `${at} wrong ${v}`); if (w.show) clean(picture(w.show), `${at} wrong ${v}`);
+      assert.ok(!/^\W*(incorrect|wrong)/i.test(plain(w.say)), `${at}: says why`);
+    }
+  }
+});
+
+const gen = (l, s) => l.levels.flat().concat(l.weave).map(g => g(rng(s * 104729)));
+const nums = s => plain(s).match(/\d+/g)?.map(Number) ?? [];
+test('place value: answers match the prompts, recomputed', () => {
+  for (let s = 1; s < 400; s++) for (const q of gen(lessons[0], s)) {
+    const p = plain(q.prompt), n = nums(q.prompt);
+    if (q.key.startsWith('read')) assert.equal(q.answer, q.opts.show.n);
+    if (q.key.startsWith('build')) assert.equal(q.answer, n[0]);
+    if (q.key.startsWith('cmp')) assert.equal(q.answer, Math.max(...q.opts.options.map(o => o.v)));
+    if (q.key.startsWith('tens')) assert.equal(q.answer * 10, n[0]);
+    if (q.key.startsWith('ten') && !q.key.startsWith('tens')) assert.equal(q.answer, n[0] + 10);
+    if (q.key.startsWith('over')) {
+      const v = re => +(p.match(re)?.[1] ?? 0);
+      assert.equal(q.answer, v(/(\d+) sheet/) * 100 + v(/(\d+) string/) * 10 + v(/(\d+) loose/), p);
+    }
+    if (q.key.startsWith('worth')) {
+      const [num, d] = [String(n[0]), n[1]];
+      assert.equal(q.answer, d * 10 ** (2 - num.indexOf(String(d))));
+    }
+  }
+});
+test('fractions: answers match the prompts, recomputed', () => {
+  for (let s = 1; s < 400; s++) for (const q of gen(lessons[1], s)) {
+    if (q.key.startsWith('big')) { const [a, b] = q.opts.options.map(o => o.v.split('/').map(Number)); const w = a[0] / a[1] > b[0] / b[1] ? a : b; assert.equal(q.answer, w.join('/')); }
+    if (q.key.startsWith('of')) { const [a, b, N] = q.key.slice(2).split(/[/-]/).map(Number); assert.equal(q.answer * b, N * a); assert.equal(nums(q.prompt)[0], N); }
+    if (q.key.startsWith('tenth')) assert.equal(q.answer * 10, nums(q.prompt)[0]);
+  }
+});
+test('equations: unique whole solution, and every step of the working keeps it', () => {
+  const val = (e, x) => e.split('+').reduce((t, p) => { p = p.trim(); return t + (p.includes('x') ? (parseInt(p) || 1) * x : +p); }, 0);
+  for (let s = 1; s < 400; s++) for (const q of gen(lessons[2], s)) {
+    if (!['balance', 'pad'].includes(q.type)) continue;
+    const src = q.type === 'balance' ? q.steps[0].say : q.opts.show.html;
+    const [l, r] = plain(src).replace(/^.*:/, '').split('='), x = q.answer;
+    assert.equal(val(l, x), val(r, x), q.key);
+    assert.notEqual(val(l, x + 1) - val(r, x + 1), 0, 'unique');
+    if (q.type === 'balance') assert.equal(q.opts.x, x);
+    for (const st of q.steps) if (st.show?.type === 'balance') {
+      const w = p => (p.x ?? 0) * x + (p.n ?? 0);
+      assert.equal(w(st.show.left), w(st.show.right), `${q.key}: ${plain(st.say)}`);
+      assert.ok([st.show.left, st.show.right].every(p => Number.isInteger(p.n ?? 0) && (p.n ?? 0) >= 0));
+    }
+    if (q.type !== 'pad' || q.from) continue;
+    assert.ok(q.steps.at(-1).show.tryX === x);
+  }
+});
+test('hints never give away a typed answer outright', () => {
+  for (const l of lessons) for (let s = 1; s < 200; s++) for (const q of gen(l, s)) if (q.type === 'pad')
+    for (const h of q.hints) if (!nums(q.prompt).includes(q.answer)) assert.ok(!new RegExp(`(=|is) ${q.answer}\\b(?! (stone|each|string|crate))`).test(plain(h)), `${q.key}: ${plain(h)}`);
+});
+
+test('curriculum: dependencies exist, have no cycles, and point backwards', () => {
+  assert.equal(islands.length, 10);
+  const seen = new Set(), walk = (id, path) => {
+    assert.ok(topic(id), `unknown ${id}`); assert.ok(!path.includes(id), `cycle ${path}`);
+    if (!seen.has(id)) { topic(id).needs.forEach(n => walk(n, [...path, id])); seen.add(id); }
+  };
+  topics.forEach(t => walk(t.id, []));
+  const order = topics.map(t => t.id);
+  topics.forEach(t => t.needs.forEach(n => assert.ok(order.indexOf(n) < order.indexOf(t.id), `${t.id} needs later ${n}`)));
+});
+test('unlocking: finished lessons form an unbroken path, and progress persists', () => {
+  const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+  progress.setBuilt(['counting', ...lessons.map(l => l.id)]); progress.load();
+  const st = progress.status;
+  assert.deepEqual(['counting', 'place-value', 'fractions', 'equations'].map(st), ['open', 'locked', 'locked', 'locked']);
+  progress.complete('counting'); assert.equal(st('place-value'), 'open'); assert.equal(st('fractions'), 'locked'); assert.deepEqual(progress.missing('fractions'), ['place-value']);
+  progress.complete('place-value', 'known'); assert.equal(st('fractions'), 'open'); assert.equal(st('equations'), 'locked'); assert.equal(st('add-subtract'), 'sketch');
+  progress.complete('fractions'); assert.equal(st('equations'), 'open');
+  progress.load(); assert.equal(st('place-value'), 'known'); assert.equal(st('equations'), 'open');
+  assert.ok(!progress.due('fractions')); assert.ok(progress.due('fractions', Date.now() + 2 * 864e5));
+  progress.complete('place-value'); assert.equal(st('place-value'), 'done');
+  mem['half-drawn-world/1'] = '{broken'; progress.load(); assert.equal(st('counting'), 'open');
+});
+test('adaptive: climbs, holds, drops, and always ends', () => {
+  const a = adaptive({ levels: 4 }); let n = 0; while (!a.done) { a.record({ unaided: true }); n++; }
+  assert.equal(n, 6); assert.ok(a.mastered && a.progress === 1);
+  const b = adaptive({ levels: 4, start: 3 }); b.record({}); assert.equal(b.level, 3); b.record({ shown: true }); assert.equal(b.level, 2);
+  while (!b.done) b.record({ shown: true }); assert.equal(b.asked, 10); assert.equal(b.level, 1); assert.ok(!b.mastered);
+});
