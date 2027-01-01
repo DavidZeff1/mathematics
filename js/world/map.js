@@ -44,7 +44,7 @@ function drawWorld(plan, have) {
   let routes = '';
   for (let i = 1; i < 10; i++) { const [a, b] = at[i - 1], [c, d] = at[i], m = (b + d) / 2; routes += `<path class="route" data-route="${i}" d="${smooth([[a, b - 120], [(a * 2 + c) / 3 + 30, m - 10], [(a + 2 * c) / 3 - 20, m - 30], [c, d + 105]])}"/>`; }
   const bodies = islands.map((isl, i) => {
-    const [x, y] = at[i], w = Math.max(150, isl.name.length * 12.4 + 40);
+    const [x, y] = at[i], w = Math.max(150, isl.name.length * 12.4 + 40, isl.topics.length * 15 + 34);
     return `<g class="isle" id="isle-${isl.id}" data-isle="${i}" role="button" tabindex="0" style="--c1:${isl.paint[0]};--c2:${isl.paint[1]};--c3:${isl.paint[2]};--c4:${isl.paint[3]}" transform="translate(${x} ${y}) scale(${plan.r})">
       <rect class="hit" x="-165" y="-130" width="330" height="270" rx="30"/><g class="bob" style="--d:${-i * 1.7}s">${isle(isl.id, i + 4)}
       <g class="tag">${print(`M${-w / 2} 88L${w / 2 - 4} 84L${w / 2} 134L${-w / 2 + 5} 137Z`, 'w1', { off: 3 })}<text y="112" text-anchor="middle" class="tag-name">${isl.name}</text>
@@ -98,7 +98,7 @@ export function showMap(root, { go, just = null }) {
 
   /* an island's topics */
   let from = null;
-  const words = { done: 'Restored', known: 'You knew this already', open: 'Ready', sketch: 'Still a pencil sketch: this lesson isn’t written yet', locked: '' };
+  const words = { done: 'Restored', known: 'You knew this already', open: 'Ready', sketch: '' };
   function openSheet(html, back) {
     from = back; $('#sheet').innerHTML = html + '<button class="btn quiet close" id="close">Close</button>';
     $('#sheet').hidden = false; $('.veil').hidden = false; $('#sheet').querySelector('button').focus();
@@ -107,8 +107,8 @@ export function showMap(root, { go, just = null }) {
   function openIsle(i) {
     const isl = islands[i];
     openSheet(`<h2 id="sheet-title">${isl.name}</h2><p>${isl.about}. Understand it and the world gets back ${isl.gives}.</p><ol class="topics">${isl.topics.map(t => {
-      const st = progress.status(t.id), built = progress.isBuilt(t.id), miss = progress.missing(t.id).map(m => topic(m).name.toLowerCase());
-      const text = st === 'locked' ? `Needs ${miss.join(' and ')} first${built ? '' : '. Not written yet'}` : progress.due(t.id) ? 'Restored. A good time for another look' : words[st];
+      const st = progress.status(t.id), built = progress.isBuilt(t.id), names = ids => { const n = ids.map(m => topic(m).name.toLowerCase()); return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : n[0]; };
+      const text = !built ? `Not written yet. Builds on ${names(t.needs)}` : st === 'locked' ? `Finish ${names(progress.missing(t.id))} first` : progress.due(t.id) ? 'Restored. A good time for another look' : words[st];
       const b = t.id === 'counting' ? (built ? `<button class="btn" data-go="counting">${st === 'open' ? 'Begin' : 'See it again'}</button>` : '')
         : st === 'open' ? `<button class="btn main" data-go="${t.id}">${progress.bookmarked(t.id) ? 'Carry on' : 'Begin'}</button>`
           : (st === 'done' || st === 'known') && built ? `<button class="btn" data-review="${t.id}">A few more</button><button class="btn quiet" data-go="${t.id}">${st === 'known' ? 'Take the lesson' : 'From the start'}</button>` : '';

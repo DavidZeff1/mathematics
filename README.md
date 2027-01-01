@@ -19,7 +19,7 @@ Then open http://localhost:8000. Any static host works, including GitHub Pages.
 | Part | State |
 |---|---|
 | Opening (counting) | Playable |
-| World map: 10 islands, 36 topics | All visible; unwritten topics are pencilled in |
+| World map: 10 islands, 52 topics | All visible; unwritten topics are pencilled in |
 | Place value, Adding and subtracting, Fractions, Solving equations | Complete lessons |
 | Placement check, spaced review, saved progress | Working |
 
