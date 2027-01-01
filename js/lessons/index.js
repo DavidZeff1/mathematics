@@ -47,6 +47,9 @@ import coordinates from './coordinates.js';
 import vectors from './vectors.js';
 import matrices from './matrices.js';
 import transformations from './transformations.js';
+import proof from './proof.js';
+import primes from './primes.js';
+import beyond from './beyond.js';
 
-export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems, angles, triangles, area, pythagoras, quadrilaterals, similarity, symmetry, circles, volume, functions, graphs, quadratics, exponentials, logarithms, functionChanges, polynomials, rational, sequences, trigRatios, unitCircle, waves, studies, probability, averages, twoVariable, countingWays, distributions, limits, derivatives, integrals, coordinates, vectors, matrices, transformations];
+export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems, angles, triangles, area, pythagoras, quadrilaterals, similarity, symmetry, circles, volume, functions, graphs, quadratics, exponentials, logarithms, functionChanges, polynomials, rational, sequences, trigRatios, unitCircle, waves, studies, probability, averages, twoVariable, countingWays, distributions, limits, derivatives, integrals, coordinates, vectors, matrices, transformations, proof, primes, beyond];
 export const lesson = id => lessons.find(l => l.id === id);

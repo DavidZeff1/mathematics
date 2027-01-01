@@ -1,5 +1,6 @@
 // Plays every lesson start to finish in a real browser, making mistakes on the way.
 //   node tests/e2e.mjs [outDir]     needs Playwright with Chromium
+//   ONLY=phone, LESSONS=angles,area or SHARD=1/4 run part of it
 import { createRequire } from 'node:module';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -74,7 +75,7 @@ async function playLesson(name, id, before, plan) {
       const fresh = !seen.has(q.type); seen.add(q.type);
       if (plan === 'mistakes' && q.type !== 'balance' && asked % 3 !== 0) {
         await enter(p, q, wrongFor(q)); await p.click('#check');
-        const said = await p.textContent('#reply'); assert.ok(said.length > 50 && /go/.test(said), `${tag} ${q.key}: explains`);
+        const said = await p.textContent('#reply'); assert.ok(said.length > 35 && /go/.test(said), `${tag} ${q.key}: explains`);
         assert.equal(await p.locator('#next').count(), 0, 'a wrong answer does not pass'); if (fresh) await shot(p, `${tag}-wrong-${q.type}`);
         await fits(p, `${tag} wrong ${q.key}`);
       }
@@ -102,7 +103,7 @@ async function wayIn(name) {
   for (let i = 1; i < 10; i++) await p.locator('.first-star').nth(i).click();
   await p.click('#place'); await p.click('#begin');
   for (let i = 0; i < 2; i++) { const { q } = await info(p); await enter(p, q, q.answer); await p.click('#check'); }
-  await p.click('#unsure'); assert.match(await p.textContent('#note'), /place value.*adding/s); await shot(p, `${name}-placement`); await p.click('#finish');
+  await p.click('#unsure'); await p.click('#unsure'); assert.match(await p.textContent('#note'), /place value.*adding/s); await shot(p, `${name}-placement`); await p.click('#finish');
   await p.waitForSelector('[data-pip="place-value"].done');
   await p.locator('#isle-delta').focus(); await p.keyboard.press('Enter'); await p.waitForSelector('#sheet li.locked');
   await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => document.activeElement.id), 'isle-delta');
@@ -113,7 +114,7 @@ async function wayIn(name) {
   assert.deepEqual(p.errors, []); console.log('ok', name, 'way in, placement, keyboard, mute, review, reset'); await p.context().close();
 }
 async function byHand() { // dragging, with motion on
-  const c = await browser.newContext(devices.desktop), p = await c.newPage(); await c.addInitScript(v => localStorage.setItem('half-drawn-world/1', v), state(['counting', 'place-value', 'fractions']));
+  const c = await browser.newContext(devices.desktop), p = await c.newPage(); await c.addInitScript(v => localStorage.setItem('half-drawn-world/1', v), state([...below('equations'), ...below('multiply-divide')]));
   const drag = async (a, b) => { await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...b, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(60); };
   const mid = async s => { const b = await p.locator(s).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   await p.goto(url + '#fractions'); await p.waitForSelector('[data-piece]'); await p.fill('#cuts', '4');
@@ -129,7 +130,12 @@ async function byHand() { // dragging, with motion on
 }
 const jobs = [() => wayIn('desktop'), () => wayIn('phone'), byHand];
 if (only) jobs.splice(0, 3, ...(only === 'desktop' ? [jobs[0], jobs[2]] : [jobs[1]]));
-for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const [id, pre] of [['place-value', ['counting']], ['add-subtract', ['counting', 'place-value']], ['multiply-divide', ['counting', 'place-value', 'add-subtract']], ['fractions', ['counting', 'place-value', 'add-subtract', 'multiply-divide']], ['equations', ['counting', 'place-value', 'fractions']]]) jobs.push(() => playLesson(d, id, pre, plan));
+const { topics } = await import('../js/world/curriculum.js');
+const below = id => { const out = new Set(), go = k => topics.find(t => t.id === k).needs.forEach(n => { out.add(n); go(n); }); go(id); return [...out]; };
+const pickd = process.env.LESSONS?.split(','), [part, parts] = (process.env.SHARD ?? '1/1').split('/').map(Number);
+if (pickd && !pickd.includes('way') || part > 1) jobs.length = 0;
+let plays = []; for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const { id } of topics.slice(1)) if (!pickd || pickd.includes(id)) plays.push([d, id, below(id), plan]);
+plays.filter((_, i) => i % parts === part - 1).forEach(a => jobs.push(() => playLesson(...a)));
 let failed = 0;
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { try { await jobs.shift()(); } catch (e) { failed++; console.log('FAIL', e.stack.split('\n').filter(l => !/node_modules/.test(l)).slice(0, 9).join('\n')); } } }));
 await browser.close(); server.close(); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

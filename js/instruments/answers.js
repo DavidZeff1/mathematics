@@ -27,7 +27,7 @@ export function pad(host, { show, unit = '', lead = '', neg = false, dec = false
 
 export function choice(host, { show, options }, emit) {
   const root = el(`<div class="tool choice">${show ? `<div class="shown">${picture(show)}</div>` : ''}
-    <div class="options" role="radiogroup" aria-label="Choices">${options.map((o, i) => `<button class="option" role="radio" aria-checked="false" data-i="${i}">${o.label}</button>`).join('')}</div></div>`);
+    <div class="options" role="radiogroup" aria-label="Choices">${options.map((o, i) => `<button class="option${o.label.replace(/<[^>]+>/g, '').length > 18 && !/class="/.test(o.label) ? ' long' : ''}" role="radio" aria-checked="false" data-i="${i}">${o.label}</button>`).join('')}</div></div>`);
   host.append(root);
   const all = [...root.querySelectorAll('.option')];
   const select = b => { all.forEach(o => o.setAttribute('aria-checked', o === b)); sound.tick(); emit({ value: options[b.dataset.i].v }); };

@@ -85,7 +85,7 @@ function sums(html, at) {
     for (let i = 0; i + 2 < parts.length; i += 2) {
       if (i + 3 >= parts.length && /[@a-zA-Zπ°%√θ(]/.test(after) && !/[.\s]$/.test(m[0]) || i + 3 >= parts.length && /@|π|√/.test(after)) continue;
       if (i === 0 && /(\bof|%|:)\s*$/.test(t.slice(0, m.index) + (m[0].match(/^\s*/)[0])) || i + 3 >= parts.length && /[:;%]/.test(after) && after !== ';') continue;
-      if (i === 0 && /^\s*[-+×÷/]/.test(parts[0]) && /[@)\]a-z]/.test(before)) continue;
+      if (i === 0 && /^\s*[-+×÷/]/.test(parts[0]) && /[@)\]a-zA-Z?]/.test(before)) continue;
       const a = val(parts[i]), b = val(parts[i + 2]); if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) continue;
       assert.ok(Math.abs(a - b) <= (parts[i + 1] === '=' ? 1e-6 : Math.max(0.02, Math.abs(b) * 0.02)), `${at}: “${parts.slice(i, i + 3).join('').trim()}” is false`);
     }

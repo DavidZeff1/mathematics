@@ -82,8 +82,8 @@ export function showMap(root, { go, just = null }) {
   const scrollToIsle = (i, smoothly) => { const b = $(`[data-isle="${i}"] .hit`).getBoundingClientRect(); scrollTo({ top: scrollY + b.top + b.height / 2 - innerHeight / 2, behavior: smoothly && !still() ? 'smooth' : 'auto' }); };
   const here = html => { $('#here').innerHTML = html; };
   const invite = () => here(nx ? `${wren()}<p>${lesson(nx.id).hook}</p><button class="btn main" id="go-next">${progress.bookmarked(nx.id) ? 'Carry on' : 'Go to'} ${nx.name.toLowerCase().replace(/^solving/, 'solving')}</button>`
-    : `${wren()}<p>That’s as far as the map is drawn for now. You can revisit any island, and the pencilled ones are still to come.</p>`);
-  const focusIsle = just ? islands.indexOf(islandOf(just[0])) : nx ? islands.indexOf(islandOf(nx.id)) : islands.indexOf(islandOf('equations'));
+    : `${wren()}<p>The whole world is drawn, and you drew it. Every island is still yours to visit: tap one for a few more questions, or to play a lesson again.</p>`);
+  const focusIsle = just ? islands.indexOf(islandOf(just[0])) : nx ? islands.indexOf(islandOf(nx.id)) : islands.indexOf(islandOf('beyond'));
   requestAnimationFrame(() => scrollToIsle(focusIsle));
 
   if (just) (async () => {
@@ -92,7 +92,7 @@ export function showMap(root, { go, just = null }) {
     sound.restore(); svg.classList.add('restoring'); paint(all());
     await wait(4200); if (!svg.isConnected) return;
     svg.classList.remove('restoring');
-    if (nx) { invite(); scrollToIsle(islands.indexOf(islandOf(nx.id)), true); } else here(`${$('#here').innerHTML}<p class="small">Everything drawn so far is yours to revisit.</p>`);
+    if (nx) { invite(); scrollToIsle(islands.indexOf(islandOf(nx.id)), true); } else here(`${$('#here').innerHTML}<p class="small">That was the last of the grey. Every island is yours to revisit.</p>`);
   })(); else invite();
   $('#here').addEventListener('click', e => { if (e.target.id === 'go-next') go(nx.id); });
 

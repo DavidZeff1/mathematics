@@ -7,7 +7,7 @@ export const TINT = { hot: '#f58c6b', cool: '#74d3dc', yellow: '#ffc933', rose: 
 const f = n => Math.round(n * 10) / 10;
 const num = n => String(+n.toFixed(4)).replace('-', '−');
 const esc = s => String(s).replace(/<[^>]+>/g, '').replace(/"/g, '&quot;');
-const text = (x, y, s, { size = 18, cls = '', anchor = 'middle' } = {}) => `<text x="${f(x)}" y="${f(y)}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
+const text = (x, y, s, { size = 18, cls = '', anchor = 'middle' } = {}) => `<text x="${f(x)}" y="${f(y)}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${String(s).replace(/<[^>]+>/g, '')}</text>`;
 const ink = (d, w = 2, cls = '') => `<path class="ink ${cls}" stroke-width="${w}" d="${d}"/>`;
 const fill = (d, c, o = 2) => `<path d="${d}" fill="${TINT[c] ?? c}" transform="translate(${o} ${o})"/>`;
 // fixed seeds: a line that is being dragged must not shimmer
