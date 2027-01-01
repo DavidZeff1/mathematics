@@ -70,6 +70,7 @@ for (const l of lessons) test(`${l.id}: every question is sound`, () => {
 
 function labCheck(q, at) { // the stated answer can be reached, and the drawing holds up on the way
   const c = core(q.opts, rng(3)); clean(picture(q.opts.scene(c.s)), at); assert.ok(!ok(q, q.opts.value(c.s)), `${at}: starts solved`);
+  for (const m of [q.set, q.miss]) assert.ok(Object.entries(q.opts.params).some(([k, p]) => (m[k] ?? p.at) !== p.at), `${at}: nothing would have to be moved`);
   c.change(q.miss); assert.ok(!ok(q, q.opts.value(c.s)), `${at}: miss is right`); const w = q.wrong(q.opts.value(c.s)); clean(w.say, at);
   c.change(q.set); assert.ok(ok(q, q.opts.value(c.s)), `${at}: set is not right`); clean(picture(q.opts.scene(c.s)), at);
 }
