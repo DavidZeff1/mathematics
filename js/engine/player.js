@@ -3,7 +3,7 @@
 import { mount } from '../instruments/index.js';
 import { picture } from '../instruments/pictures.js';
 import { adaptive } from './adaptive.js';
-import { rng, wren, star, round, smooth, print, stroke } from './sketch.js';
+import { rng, wren, star, round, smooth, print, stroke, poly } from './sketch.js';
 import { sound } from './sound.js';
 import { still } from './motion.js';
 import * as progress from './progress.js';
@@ -11,6 +11,7 @@ import * as progress from './progress.js';
 const TOKENS = {
   star: i => print(star(15, 15, 12, i + 2), 'w-star', { off: 1.5, w: 1.8 }),
   wave: i => print(smooth([[1, 12], [8, 8], [15, 12], [22, 8], [29, 12], [29, 21], [22, 18], [15, 22], [8, 18], [1, 22]], { closed: true }), 'w-water', { off: 1.5, w: 1.8 }),
+  tile: i => { const d = poly([[4, 5], [26, 4], [25, 26], [5, 25]], { seed: i + 2 }); return print(d, 'w-slab', { off: 1.5, w: 1.8 }); },
   stone: i => print(round(15, 16, 11, 10, i * 3 + 1), 'w-stone', { off: 1.5, w: 1.8 }),
 };
 const correct = (q, v) => (q.ok ? q.ok(v) : v === q.answer);

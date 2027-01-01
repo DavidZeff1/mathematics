@@ -6,7 +6,8 @@ import { board } from './board.js';
 import { river } from './river.js';
 import { balance } from './balance.js';
 import { net } from './net.js';
+import { lab } from './lab.js';
 import { pad, choice } from './answers.js';
 
-const all = { threading, board, river, balance, net, pad, choice };
+const all = { threading, board, river, balance, net, lab, pad, choice };
 export const mount = (type, host, opts, emit) => all[type](host, opts ?? {}, emit);

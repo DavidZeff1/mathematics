@@ -29,15 +29,20 @@ const fits = async (p, n) => assert.deepEqual(await p.evaluate(() => [
   ...(document.documentElement.scrollWidth > innerWidth + 1 ? ['page scrolls sideways'] : []),
   ...[...document.querySelectorAll('.words,.says,.big,.btn,.option,.reading,.ledger,.count')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => `${e.className}: ${e.textContent.slice(0, 60)}`),
   ...[...document.querySelectorAll('.lesson button,.eq,.frac,.bars,.pair')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1); }).map(e => `off screen: ${e.textContent.slice(0, 60)}`)]), [], n);
-const info = p => p.evaluate(() => { const s = document.getElementById('stage'), q = s?.question; return { step: s?.step, q: q && { key: q.key, type: q.type, answer: q.answer, hints: q.hints.length, opts: q.opts.options?.map(o => o.v), sides: q.type === 'balance' ? q.opts : null, n: q.opts.n, lock: q.opts.lockCuts, base: q.opts.places } }; });
+const info = p => p.evaluate(() => { const s = document.getElementById('stage'), q = s?.question; return { step: s?.step, q: q && { key: q.key, type: q.type, answer: q.answer, hints: q.hints.length, set: q.set, miss: q.miss, opts: q.opts.options?.map(o => o.v), sides: q.type === 'balance' ? q.opts : null, n: q.opts.n, lock: q.opts.lockCuts, base: q.opts.places } }; });
 const many = async (p, sel, n) => { for (let i = 0; i < n; i++) await p.click(sel); };
 
 async function enter(p, q, v) {
   if (q.type === 'pad') { await p.click('[data-k=C]'); for (const c of String(v)) await p.click(`.key[data-k="${c}"]`); }
   if (q.type === 'net') await stretch(p, v);
+  if (q.type === 'lab') await apply(p, v);
   if (q.type === 'choice') await p.click(`.option[data-i="${q.opts.indexOf(v)}"]`);
   if (q.type === 'board') { const d = String(v).padStart(q.base, '0'); for (let i = 0; i < q.base; i++) { while (await p.locator(`[data-take="${i}"]`).isEnabled() && +(await p.locator('.sr').textContent()).split(',')[i].trim().split(' ')[0]) await p.click(`[data-take="${i}"]`); await many(p, `[data-add="${i}"]`, +d[i]); } }
   if (q.type === 'river') { while (await p.locator('#lift').isEnabled()) await p.click('#lift'); if (!q.lock) await p.fill('#cuts', String(v[1])); await many(p, '#lay', v[0]); }
+}
+async function apply(p, m) { // a lab move: a button's number, or new slider settings
+  if (typeof m === 'number') return p.click(`[data-act="${m}"]`);
+  for (const [k, v] of Object.entries(m)) await p.fill(`#p-${k}`, String(v));
 }
 async function stretch(p, [r, c]) { // set a net to r rows of c with its buttons
   const now = async k => +(await p.getAttribute('.net', `data-${k}`));
@@ -48,7 +53,7 @@ async function beam(p, { left: l, right: r, swap }) {
   const x = Math.min(l.x ?? 0, r.x ?? 0); await many(p, '#both-x', x); await many(p, '#both-n', Math.min(l.n ?? 0, r.n ?? 0));
   const k = Math.abs((l.x ?? 0) - (r.x ?? 0)); if (k > 1) await p.click(`[data-share="${k}"]`);
 }
-const wrongFor = q => q.type === 'choice' ? q.opts.find(o => o !== q.answer) : q.type === 'net' ? [q.answer[0], q.answer[1] + 1] : q.type === 'river' ? (q.lock ? [q.answer[0] === 1 ? 2 : q.answer[0] - 1, q.n] : q.answer[1] === 5 ? [1, 7] : [2, 5]) : q.type === 'board' ? +String(q.answer).split('').reverse().join('') === q.answer ? q.answer + 1 : +String(q.answer).split('').reverse().join('') : q.answer + 3;
+const wrongFor = q => q.type === 'lab' ? q.miss : q.type === 'choice' ? q.opts.find(o => o !== q.answer) : q.type === 'net' ? [q.answer[0], q.answer[1] + 1] : q.type === 'river' ? (q.lock ? [q.answer[0] === 1 ? 2 : q.answer[0] - 1, q.n] : q.answer[1] === 5 ? [1, 7] : [2, 5]) : q.type === 'board' ? +String(q.answer).split('').reverse().join('') === q.answer ? q.answer + 1 : +String(q.answer).split('').reverse().join('') : q.answer + 3;
 
 /** What to do on each hands-on step, by lesson and step number. */
 const hands = {
@@ -77,13 +82,14 @@ async function playLesson(name, id, before, plan) {
         for (let h = 0; h < q.hints; h++) await p.click('#hint');
         await p.click('#work'); while (await p.locator('#step').count()) await p.click('#step');
         if (fresh || asked === 4) await shot(p, `${tag}-working`);
-      } else if (q.type === 'balance') await beam(p, q.sides); else { await enter(p, q, q.answer); await p.click('#check'); }
+      } else if (q.type === 'balance') await beam(p, q.sides); else { await enter(p, q, q.set ?? q.answer); await p.click('#check'); }
       assert.equal(await p.locator('#next').count(), 1, `${tag} ${q.key}: right answer accepted`);
       if (fresh && plan === 'clean') await shot(p, `${tag}-right-${q.type}`);
       const end = /repaired/.test(await p.textContent('#next')); await p.click('#next'); if (end) await p.waitForSelector('.map');
     } else if (await p.locator('#more').count()) { await shot(p, `${tag}-enough`); await p.click('#next'); } else if (await p.locator('#next').count()) { await fits(p, `${tag} step ${step}`); await p.click('#next'); } else {
-      await hands[id][step](p); await p.waitForSelector('#next'); await shot(p, `${tag}-step${step}`); await fits(p, `${tag} step ${step}`);
-      if (step === 1) { await p.click('#next'); await p.reload(); await p.waitForSelector('.lesson'); assert.equal((await info(p)).step, 2, 'picks up where it left off'); } else await p.click('#next');
+      if (hands[id]) await hands[id][step](p); else for (const m of await p.evaluate(async ([i, n]) => (await import('./js/lessons/index.js')).lesson(i).steps[n].solve, [id, step])) { if (await p.locator('#next').count()) break; await apply(p, m); }
+      await p.waitForSelector('#next'); await shot(p, `${tag}-step${step}`); await fits(p, `${tag} step ${step}`);
+      if (step === 1 && hands[id]) { await p.click('#next'); await p.reload(); await p.waitForSelector('.lesson'); assert.equal((await info(p)).step, 2, 'picks up where it left off'); } else await p.click('#next');
     }
   }
   await p.waitForSelector('.map'); await p.reload(); await p.waitForSelector('.map');

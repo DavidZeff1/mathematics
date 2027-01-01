@@ -3,6 +3,7 @@
 // the thing the learner was just handling.
 import { poly, round, star, print, stroke, line, smooth } from '../engine/sketch.js';
 import { frac } from '../engine/notation.js';
+import * as plots from './plots.js';
 
 const text = (x, y, s, { size = 20, cls = '', anchor = 'middle' } = {}) =>
   `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" class="${cls}">${s}</text>`;
@@ -162,5 +163,6 @@ function balancePic({ left, right, tryX, x, y }) {
 const bigPic = ({ html }) => `<div class="big">${html}</div>`;
 const pairPic = ({ items }) => `<div class="pair">${items.map(i => `<figure>${picture(i.show)}<figcaption>${i.caption}</figcaption></figure>`).join('')}</div>`;
 
-const kinds = { stars: starsPic, net: netPic, bars: barsPic, balance: balancePic, big: bigPic, pair: pairPic };
+const kinds = { stars: starsPic, net: netPic, bars: barsPic, balance: balancePic, big: bigPic, pair: pairPic,
+  line: plots.linePic, plane: plots.planePic, chart: plots.chartPic, crowd: plots.crowdPic, hundred: plots.hundredPic, tiles: plots.tilesPic, cubes: plots.cubesPic, dice: plots.dicePic, table: plots.tablePic, machine: plots.machinePic };
 export const picture = show => (show ? kinds[show.type](show) : '');

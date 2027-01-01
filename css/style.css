@@ -25,7 +25,7 @@ svg{display:block;overflow:visible}
 .pig{stroke:none}
 .inked{stroke:var(--ink);stroke-width:1.2}
 .w1{fill:#f2f4ef}.w2{fill:#ef5a3c}.w3{fill:#ffc933}
-.w-star,.w-sheet{fill:var(--yellow)}.w-slab{fill:#f58c6b}.w-rock{fill:#8fa9a5}.w-crate{fill:#f58c6b}.w-barrel{fill:#f2a3a5}
+.wren+.words sub{font-size:.7em}.w-star,.w-sheet{fill:var(--yellow)}.w-slab{fill:#f58c6b}.w-rock{fill:#8fa9a5}.w-crate{fill:#f58c6b}.w-barrel{fill:#f2a3a5}
 .w-stone{fill:#74d3dc}.w-pan{fill:#f2f4ef}.w-post{fill:#8fa9a5}.w-mist{fill:#e7eae6}.w-water{fill:#74d3dc}
 .ghost{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 6;opacity:.62}.ghost.strong{stroke-width:2.4;opacity:1}
 .water{fill:none;stroke:#1c8ba3;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
@@ -108,6 +108,12 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:38px;m
 input[type=range]::-moz-range-thumb{width:26px;height:34px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:45% 55% 48% 52%/38% 42% 60% 58%}
 .balance [data-item]{cursor:grab}.balance .nudge:not(:empty){background:var(--box-plain) center/100% 100% no-repeat;padding:10px 16px 12px;margin-top:10px}
 .ledger{list-style:none;text-align:center;display:grid;justify-content:center;max-height:210px;overflow-y:auto}.ledger small{display:block;color:var(--ink);font-size:15px;line-height:1.2}.ledger .eq{margin:0}.ledger .off .eq{color:var(--graphite)}.ledger .off small{color:var(--hot);font-weight:700}
+.lab .count{text-align:center;font-size:19px;margin-top:6px;min-height:1.5em}.lab .grip{cursor:grab;touch-action:none}.lab .grip:active{cursor:grabbing}.lab .pic{max-width:520px}
+.dial{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:0 12px;align-items:center;width:min(100%,430px)}.dial label{grid-column:1/4;text-align:center}
+.gridline{fill:none;stroke:#8d9391;stroke-width:1;opacity:.55}text.tick{fill:#43484e}.narrow{width:100%;margin-inline:auto}
+.tab{border-collapse:collapse;margin-inline:auto;font-size:18px}.tab th,.tab td{padding:6px 14px;text-align:center;border-bottom:1.5px dashed var(--graphite)}.tab th{border-bottom:2px solid var(--ink)}.tab .lit{background:var(--yellow);font-weight:700}
+.machine{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 10px;font-size:22px;padding:10px 0}.machine .box{background:var(--box-yellow) center/100% 100% no-repeat;padding:12px 18px 14px;font-weight:700}.machine i{font-style:normal}
+sup{font-size:.68em;line-height:0;vertical-align:.55em}.says .tab,.says .machine{margin-top:12px;font-size:17px}
 .net .count{text-align:center;font-size:19px}.net .grip{cursor:grab}.net .controls .row{gap:10px 26px}.net .controls .row .row{gap:8px}
 .share{display:flex;gap:6px;align-items:center}
 .aside{background:var(--box-plain) center/100% 100% no-repeat;padding:14px 18px;text-align:center;width:100%;max-width:300px}.aside .pic{max-width:220px}
@@ -192,3 +198,4 @@ input[type=range]::-moz-range-thumb{width:26px;height:34px;background:var(--yell
 @media (max-width:1100px){.title{grid-template-columns:minmax(0,1fr)}.nb{white-space:nowrap}.telling{display:grid;gap:10px}.telling .actions:not(:empty){padding-left:86px}.title h1{max-width:none}.telling .actions:not(:empty){padding-left:0}.line{min-height:84px}.line .wren{width:54px}.land{height:clamp(150px,28vh,300px)}}
 
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.dial label{margin-bottom:5px}
