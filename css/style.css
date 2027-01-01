@@ -199,3 +199,4 @@ sup{font-size:.68em;line-height:0;vertical-align:.55em}.says .tab,.says .machine
 
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .dial label{margin-bottom:5px}
+.shown .pic,.lab .plot-pic{max-height:300px}.pair .plot-pic{max-height:none}.pair .plot-pic .bold{font-size:25px}

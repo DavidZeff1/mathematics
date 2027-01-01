@@ -13,6 +13,15 @@ import inequalities from './inequalities.js';
 import absoluteValue from './absolute-value.js';
 import expressions from './expressions.js';
 import systems from './systems.js';
+import angles from './angles.js';
+import triangles from './triangles.js';
+import area from './area.js';
+import pythagoras from './pythagoras.js';
+import quadrilaterals from './quadrilaterals.js';
+import similarity from './similarity.js';
+import symmetry from './symmetry.js';
+import circles from './circles.js';
+import volume from './volume.js';
 
-export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems];
+export const lessons = [placeValue, addSubtract, multiplyDivide, negatives, fractions, decimals, ratios, percentages, variables, equations, inequalities, absoluteValue, expressions, systems, angles, triangles, area, pythagoras, quadrilaterals, similarity, symmetry, circles, volume];
 export const lesson = id => lessons.find(l => l.id === id);
