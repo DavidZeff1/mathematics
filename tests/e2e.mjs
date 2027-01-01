@@ -24,27 +24,37 @@ async function open(name, topics, hash = '') {
   await p.goto(url + hash); await p.waitForSelector('#app section'); return p;
 }
 const shot = async (p, n) => { if (out) await p.screenshot({ path: join(out, n + '.png'), fullPage: true }); };
-const fits = async (p, n) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${n}: sideways scroll`);
+// The page clips sideways overflow, so also look for anything sticking out of its own box or off the screen.
+const fits = async (p, n) => assert.deepEqual(await p.evaluate(() => [
+  ...(document.documentElement.scrollWidth > innerWidth + 1 ? ['page scrolls sideways'] : []),
+  ...[...document.querySelectorAll('.words,.says,.big,.btn,.option,.reading,.ledger,.count')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => `${e.className}: ${e.textContent.slice(0, 60)}`),
+  ...[...document.querySelectorAll('.lesson button,.eq,.frac,.bars,.pair')].filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 1 || b.left < -1); }).map(e => `off screen: ${e.textContent.slice(0, 60)}`)]), [], n);
 const info = p => p.evaluate(() => { const s = document.getElementById('stage'), q = s?.question; return { step: s?.step, q: q && { key: q.key, type: q.type, answer: q.answer, hints: q.hints.length, opts: q.opts.options?.map(o => o.v), sides: q.type === 'balance' ? q.opts : null, n: q.opts.n, lock: q.opts.lockCuts, base: q.opts.places } }; });
 const many = async (p, sel, n) => { for (let i = 0; i < n; i++) await p.click(sel); };
 
 async function enter(p, q, v) {
   if (q.type === 'pad') { await p.click('[data-k=C]'); for (const c of String(v)) await p.click(`.key[data-k="${c}"]`); }
+  if (q.type === 'net') await stretch(p, v);
   if (q.type === 'choice') await p.click(`.option[data-i="${q.opts.indexOf(v)}"]`);
   if (q.type === 'board') { const d = String(v).padStart(q.base, '0'); for (let i = 0; i < q.base; i++) { while (await p.locator(`[data-take="${i}"]`).isEnabled() && +(await p.locator('.sr').textContent()).split(',')[i].trim().split(' ')[0]) await p.click(`[data-take="${i}"]`); await many(p, `[data-add="${i}"]`, +d[i]); } }
   if (q.type === 'river') { while (await p.locator('#lift').isEnabled()) await p.click('#lift'); if (!q.lock) await p.fill('#cuts', String(v[1])); await many(p, '#lay', v[0]); }
+}
+async function stretch(p, [r, c]) { // set a net to r rows of c with its buttons
+  const now = async k => +(await p.getAttribute('.net', `data-${k}`));
+  for (const [k, id, want] of [['rows', 'row', r], ['cols', 'col', c]]) while (await now(k) !== want) await p.click(`#${id}-${await now(k) < want ? 'more' : 'less'}`);
 }
 async function beam(p, { left: l, right: r, swap }) {
   if (swap) { await p.click('#swap-y'); r = { x: 1, n: 5 }; }
   const x = Math.min(l.x ?? 0, r.x ?? 0); await many(p, '#both-x', x); await many(p, '#both-n', Math.min(l.n ?? 0, r.n ?? 0));
   const k = Math.abs((l.x ?? 0) - (r.x ?? 0)); if (k > 1) await p.click(`[data-share="${k}"]`);
 }
-const wrongFor = q => q.type === 'choice' ? q.opts.find(o => o !== q.answer) : q.type === 'river' ? (q.lock ? [q.answer[0] === 1 ? 2 : q.answer[0] - 1, q.n] : q.answer[1] === 5 ? [1, 7] : [2, 5]) : q.type === 'board' ? +String(q.answer).split('').reverse().join('') === q.answer ? q.answer + 1 : +String(q.answer).split('').reverse().join('') : q.answer + 3;
+const wrongFor = q => q.type === 'choice' ? q.opts.find(o => o !== q.answer) : q.type === 'net' ? [q.answer[0], q.answer[1] + 1] : q.type === 'river' ? (q.lock ? [q.answer[0] === 1 ? 2 : q.answer[0] - 1, q.n] : q.answer[1] === 5 ? [1, 7] : [2, 5]) : q.type === 'board' ? +String(q.answer).split('').reverse().join('') === q.answer ? q.answer + 1 : +String(q.answer).split('').reverse().join('') : q.answer + 3;
 
 /** What to do on each hands-on step, by lesson and step number. */
 const hands = {
   'place-value': { 0: p => many(p, '#thread-next', 30), 1: p => many(p, '[data-add="1"]', 5), 2: p => many(p, '[data-take="1"]', 3), 3: p => p.click('#swap'), 5: async p => { await many(p, '[data-add="0"]', 2); await many(p, '[data-add="2"]', 4); } },
   'add-subtract': { 0: async p => { await p.click('[data-pour="0"]'); await p.click('[data-pour="1"]'); }, 1: async p => { await p.click('[data-pour="1"]'); await p.click('[data-pour="0"]'); }, 3: async p => { await p.click('[data-take="0"]'); await many(p, '[data-take="1"]', 2); }, 4: async p => { await p.click('[data-take="0"]'); await many(p, '[data-take="1"]', 8); } },
+  'multiply-divide': { 0: p => stretch(p, [4, 6]), 1: p => p.click('#turn'), 3: p => many(p, '#cut-more', 2), 5: p => stretch(p, [4, 6]), 6: p => stretch(p, [4, 5]) },
   fractions: { 0: async p => { await p.click('#lay'); await p.fill('#cuts', '4'); await many(p, '#lay', 2); }, 1: p => many(p, '#lay', 6), 2: async p => { await p.click('#lay'); for (const n of [3, 8, 6]) await p.fill('#cuts', String(n)); } },
   equations: { 0: async p => { await many(p, '#left-n', 3); await many(p, '#right-n', 3); }, 2: p => p.click('[data-share="2"]'), 3: async p => { await p.click('[data-share="2"]'); assert.match(await p.textContent('.nudge'), /won’t share/); await p.click('#both-n'); await p.click('[data-share="2"]'); }, 5: async p => { await p.click('#both-x'); await many(p, '#both-n', 2); await p.click('[data-share="2"]'); } },
 };
@@ -71,7 +81,7 @@ async function playLesson(name, id, before, plan) {
       assert.equal(await p.locator('#next').count(), 1, `${tag} ${q.key}: right answer accepted`);
       if (fresh && plan === 'clean') await shot(p, `${tag}-right-${q.type}`);
       const end = /repaired/.test(await p.textContent('#next')); await p.click('#next'); if (end) await p.waitForSelector('.map');
-    } else if (await p.locator('#more').count()) { await shot(p, `${tag}-enough`); await p.click('#next'); } else if (await p.locator('#next').count()) { await p.click('#next'); } else {
+    } else if (await p.locator('#more').count()) { await shot(p, `${tag}-enough`); await p.click('#next'); } else if (await p.locator('#next').count()) { await fits(p, `${tag} step ${step}`); await p.click('#next'); } else {
       await hands[id][step](p); await p.waitForSelector('#next'); await shot(p, `${tag}-step${step}`); await fits(p, `${tag} step ${step}`);
       if (step === 1) { await p.click('#next'); await p.reload(); await p.waitForSelector('.lesson'); assert.equal((await info(p)).step, 2, 'picks up where it left off'); } else await p.click('#next');
     }
@@ -104,14 +114,16 @@ async function byHand() { // dragging, with motion on
   for (let i = 0; i < 3; i++) { const [x, y] = await mid('[data-piece]'); await drag([x, y], [x + 30, y - 170]); } await p.waitForSelector('#next');
   await p.goto(url + '#equations'); await p.waitForSelector('[data-pan=left] [data-item=n]');
   for (const s of ['left', 'right']) for (let i = 0; i < 3; i++) { const [x, y] = await mid(`[data-pan=${s}] [data-item=n]`); await drag([x, y], [x, y - 140]); await p.waitForTimeout(900); } await p.waitForSelector('#next');
+  await p.goto(url + '#multiply-divide'); await p.waitForSelector('[data-grip]'); const [gx, gy] = await mid('[data-grip]'), cell = (await p.locator('.net svg').boundingBox()).width / 440 * 30;
+  await drag([gx, gy], [gx + 5 * cell, gy + cell]); await p.waitForSelector('#next');
   await p.goto(url + '#place-value'); await p.waitForSelector('.threading'); const b = await p.locator('.threading svg').boundingBox();
   await p.mouse.move(b.x + b.width * .28, b.y + 20); await p.mouse.down();
   for (let y = 20; y < b.height; y += 22) await p.mouse.move(b.x + b.width * ((y - 20) / 22 % 2 ? .29 : .97), b.y + y, { steps: 30 });
-  await p.mouse.up(); await p.waitForSelector('#next'); console.log('ok dragging: slabs, stones and stars'); await c.close();
+  await p.mouse.up(); await p.waitForSelector('#next'); console.log('ok dragging: slabs, stones, nets and stars'); await c.close();
 }
 const jobs = [() => wayIn('desktop'), () => wayIn('phone'), byHand];
 if (only) jobs.splice(0, 3, ...(only === 'desktop' ? [jobs[0], jobs[2]] : [jobs[1]]));
-for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const [id, pre] of [['place-value', ['counting']], ['add-subtract', ['counting', 'place-value']], ['fractions', ['counting', 'place-value', 'add-subtract']], ['equations', ['counting', 'place-value', 'fractions']]]) jobs.push(() => playLesson(d, id, pre, plan));
+for (const d of Object.keys(devices).filter(d => !only || d === only)) for (const plan of ['clean', 'mistakes']) for (const [id, pre] of [['place-value', ['counting']], ['add-subtract', ['counting', 'place-value']], ['multiply-divide', ['counting', 'place-value', 'add-subtract']], ['fractions', ['counting', 'place-value', 'add-subtract', 'multiply-divide']], ['equations', ['counting', 'place-value', 'fractions']]]) jobs.push(() => playLesson(d, id, pre, plan));
 let failed = 0;
 await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) { try { await jobs.shift()(); } catch (e) { failed++; console.log('FAIL', e.stack.split('\n').filter(l => !/node_modules/.test(l)).slice(0, 9).join('\n')); } } }));
 await browser.close(); server.close(); console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

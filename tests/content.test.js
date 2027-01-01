@@ -28,6 +28,7 @@ function guesses(q) {
   if (q.type === 'pad') return [...Array(130).keys(), 306, 342, q.answer + 1, q.answer + 10, q.answer * 10, 1234, 9999];
   if (q.type === 'board') return [...Array(130).keys(), q.answer + 1, q.answer - 10, +String(q.answer).split('').reverse().join('')].filter(v => v >= 0);
   if (q.type === 'river') { const out = []; for (let n = q.opts.lockCuts ? q.opts.n : 1; n <= (q.opts.lockCuts ? q.opts.n : 12); n++) for (let k = 1; k <= n; k++) out.push([k, n]); return out; }
+  if (q.type === 'net') { const out = []; for (let r = q.opts.lockRows ? q.opts.rows : 1; r <= (q.opts.lockRows ? q.opts.rows : 9); r++) for (let c = 1; c <= 12; c++) out.push([r, c]); return out; }
   return [];
 }
 
@@ -87,6 +88,23 @@ test('adding and subtracting: answers match the prompts, recomputed', () => {
     }
   }
 });
+test('multiplying and dividing: answers match the prompts, recomputed', () => {
+  for (let s = 1; s < 400; s++) for (const q of gen(lesson('multiply-divide'), s)) {
+    const n = nums(q.prompt), k = q.key;
+    if (k.startsWith('net')) assert.equal(q.answer, q.opts.show.rows * q.opts.show.cols);
+    if (k.startsWith('mul') || k.startsWith('big')) assert.equal(q.answer, n[0] * n[1], k);
+    if (k.startsWith('div') || k.startsWith('long')) assert.equal(q.answer * n[1], n[0], k);
+    if (k.startsWith('left')) assert.equal(q.answer, n[0] % n[1], k);
+    if (k.startsWith('share')) assert.equal(q.answer[0] * q.answer[1], n[0], k);
+    if (k.startsWith('hang')) assert.deepEqual(q.answer, n);
+    if (k.startsWith('torn')) assert.equal(q.answer, n[0] * n[1] - n[2]);
+    if (k.startsWith('ten')) assert.equal(q.answer, n[0] * 10);
+    if (q.type === 'net') assert.ok(q.answer[0] <= 9 && q.answer[1] <= 12, `${k} can be built`);
+    for (const text of [q.right, ...q.steps.map(x => x.say)]) for (const [, a, op, b, c] of plain(text).matchAll(/(?<![×+−÷] )\b(\d+) ([×+−÷]) (\d+) = (\d+)/g))
+      assert.equal({ '×': a * b, '+': +a + +b, '−': a - b, '÷': a / b }[op], +c, `${k}: ${plain(text)}`);
+  }
+  const riddle = [...Array(20).keys()].filter(v => v % 5 === 2 && v % 4 === 3); assert.deepEqual(riddle, [7]);
+});
 test('fractions: answers match the prompts, recomputed', () => {
   for (let s = 1; s < 400; s++) for (const q of gen(lesson('fractions'), s)) {
     if (q.key.startsWith('big')) { const [a, b] = q.opts.options.map(o => o.v.split('/').map(Number)); const w = a[0] / a[1] > b[0] / b[1] ? a : b; assert.equal(q.answer, w.join('/')); }
@@ -136,12 +154,13 @@ test('unlocking: finished lessons form an unbroken path, and progress persists',
   const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
   progress.setBuilt(['counting', ...lessons.map(l => l.id)]); progress.load();
   const st = progress.status;
-  assert.deepEqual(['counting', 'place-value', 'add-subtract', 'fractions', 'equations'].map(st), ['open', 'locked', 'locked', 'locked', 'locked']);
-  progress.complete('counting'); assert.equal(st('place-value'), 'open'); assert.equal(st('fractions'), 'locked'); assert.deepEqual(progress.missing('fractions'), ['add-subtract']);
+  assert.deepEqual(['counting', 'place-value', 'add-subtract', 'multiply-divide', 'fractions', 'equations'].map(st), ['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
+  progress.complete('counting'); assert.equal(st('place-value'), 'open'); assert.equal(st('fractions'), 'locked'); assert.deepEqual(progress.missing('fractions'), ['multiply-divide']);
   progress.complete('place-value', 'known'); assert.equal(st('add-subtract'), 'open'); assert.equal(st('fractions'), 'locked');
   progress.bookmark('fractions', 2); assert.equal(st('fractions'), 'open', 'a lesson already begun stays open'); progress.bookmark('fractions', 0);
   progress.complete('fractions'); assert.equal(st('equations'), 'open', 'finishing fractions vouches for adding'); assert.equal(st('add-subtract'), 'open'); delete progress.get().topics.fractions;
-  progress.complete('add-subtract'); assert.equal(st('fractions'), 'open'); assert.equal(st('equations'), 'locked'); assert.equal(st('multiply-divide'), 'sketch');
+  progress.complete('add-subtract'); assert.equal(st('multiply-divide'), 'open'); assert.equal(st('fractions'), 'locked'); assert.equal(st('negatives'), 'sketch');
+  progress.complete('multiply-divide'); assert.equal(st('fractions'), 'open'); assert.equal(st('equations'), 'locked');
   progress.complete('fractions'); assert.equal(st('equations'), 'open');
   progress.load(); assert.equal(st('place-value'), 'known'); assert.equal(st('equations'), 'open');
   assert.ok(!progress.due('fractions')); assert.ok(progress.due('fractions', Date.now() + 2 * 864e5));

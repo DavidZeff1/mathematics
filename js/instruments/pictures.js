@@ -53,6 +53,35 @@ const starsPic = ({ n, counts, base = 10, worth = false, digits = true, label })
     label ?? counts.map((c, i) => `${c} ${PLACE[base ** (counts.length - 1 - i)]}`).join(', '), `stars-${counts.length}`);
 };
 
+/* ---------- nets of equal rows ---------- */
+
+export const NET = { x: 26, y: 20, s: 30 };
+/** hole: [first row, first column, rows, columns], counted from 0. filled: stars there are to go round. */
+export function netBody(rows, cols, { filled = rows * cols, cut = 0, cutCol = 0, labels = true, hole } = {}) {
+  const { x, y, s } = NET, gapY = r => (cut && r >= cut ? 16 : 0), gapX = c => (cutCol && c >= cutCol ? 16 : 0);
+  const torn = (r, c) => hole && r >= hole[0] && r < hole[0] + hole[2] && c >= hole[1] && c < hole[1] + hole[3];
+  const px = c => x + (c + 0.5) * s + gapX(c), py = r => y + (r + 0.5) * s + gapY(r);
+  let cord = '', out = '', k = 0;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    if (torn(r, c)) continue;
+    if (c + 1 < cols && c + 1 !== cutCol && !torn(r, c + 1)) cord += `M${px(c)} ${py(r)}H${px(c + 1)}`;
+    if (r + 1 < rows && r + 1 !== cut && !torn(r + 1, c)) cord += `M${px(c)} ${py(r)}V${py(r + 1)}`;
+  }
+  // stars go round one to each row in turn, which is what sharing fairly means
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+    if (torn(r, c)) continue;
+    out += k++ < filled ? print(star(px(c), py(r), 9.5, r * 13 + c), 'w-star', { off: 1.2, w: 1.5 }) : `<path class="ghost" d="${round(px(c), py(r), 8)}"/>`;
+  }
+  const right = x + cols * s + gapX(cols) + 12, tag = (a, b, tx, ty, anchor) => text(tx, ty, `${a} × ${b}`, { size: 20, cls: 'bold', anchor }) /* the display face has no × */;
+  if (cut) out += line(x - 12, y + cut * s + 8, right + 4, y + cut * s + 8, { cls: 'dash' }) + (labels ? tag(cut, cols, right, y + cut * s / 2 + 7, 'start') + tag(rows - cut, cols, right, y + (cut + rows) * s / 2 + 23, 'start') : '');
+  if (cutCol) out += line(x + cutCol * s + 8, y - 12, x + cutCol * s + 8, y + rows * s + 8, { cls: 'dash' }) + (labels ? tag(rows, cutCol, x + cutCol * s / 2, y + rows * s + 24, 'middle') + tag(rows, cols - cutCol, x + (cutCol + cols) * s / 2 + 16, y + rows * s + 24, 'middle') : '');
+  return `<path class="ink" stroke-width="1.3" opacity=".6" d="${cord}"/>${out}`;
+}
+const netPic = ({ rows, cols, ...o }) => {
+  const w = Math.max(150, cols * NET.s + 2 * NET.x + (o.cut ? 74 : 0) + (o.cutCol ? 16 : 0)), h = rows * NET.s + 2 * NET.y + (o.cut ? 16 : 0) + (o.cutCol ? 14 : 0);
+  return `<div style="width:min(100%,${Math.round(w * 0.95)}px);margin-inline:auto">${svg(w, h, netBody(rows, cols, o), `A net with ${rows} rows of ${cols}${o.hole ? `, with a hole ${o.hole[2]} rows by ${o.hole[3]}` : ''}`)}</div>`;
+};
+
 /* ---------- slabs ---------- */
 
 /** rows: [{n, k, label, each}] n equal pieces, k of them filled */
@@ -133,5 +162,5 @@ function balancePic({ left, right, tryX, x, y }) {
 const bigPic = ({ html }) => `<div class="big">${html}</div>`;
 const pairPic = ({ items }) => `<div class="pair">${items.map(i => `<figure>${picture(i.show)}<figcaption>${i.caption}</figcaption></figure>`).join('')}</div>`;
 
-const kinds = { stars: starsPic, bars: barsPic, balance: balancePic, big: bigPic, pair: pairPic };
+const kinds = { stars: starsPic, net: netPic, bars: barsPic, balance: balancePic, big: bigPic, pair: pairPic };
 export const picture = show => (show ? kinds[show.type](show) : '');

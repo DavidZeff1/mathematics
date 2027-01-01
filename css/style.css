@@ -34,7 +34,7 @@ svg{display:block;overflow:visible}
 .water.fall,.water.drip{stroke-dasharray:22 7;animation:flow .7s linear infinite}
 @keyframes flow{to{stroke-dashoffset:-42}}
 text{fill:var(--ink);font-family:var(--text);user-select:none}
-text.num{font-family:var(--display)}text.var{font-family:var(--var);font-style:italic;font-weight:700}
+text.bold{font-weight:700}text.num{font-family:var(--display)}text.var{font-family:var(--var);font-style:italic;font-weight:700}
 
 /* ---- buttons: uneven paper, pigment off-register ---- */
 .btn{min-height:46px;padding:9px 18px 11px;border:0;background:var(--box-plain) center/100% 100% no-repeat;cursor:pointer;line-height:1.2;transition:transform .12s;touch-action:manipulation}
@@ -55,6 +55,7 @@ text.num{font-family:var(--display)}text.var{font-family:var(--var);font-style:i
 .frac{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.05;font-weight:700;margin:0 .14em;font-size:.94em}
 .frac>:first-child{border-bottom:2px solid var(--ink);padding:0 .2em .06em}.frac>:last-child{padding:.08em .2em 0}
 .eq{display:inline-block;font-size:1.25em;font-weight:700;white-space:nowrap;margin:.2em 0}
+.words .eq,.says .eq{white-space:normal;max-width:100%;text-wrap:balance}
 .words br+.eq{margin-top:.5em}
 .words small{display:block;color:var(--graphite);font-size:15px}
 
@@ -107,6 +108,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:30px;height:38px;m
 input[type=range]::-moz-range-thumb{width:26px;height:34px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:45% 55% 48% 52%/38% 42% 60% 58%}
 .balance [data-item]{cursor:grab}.balance .nudge:not(:empty){background:var(--box-plain) center/100% 100% no-repeat;padding:10px 16px 12px;margin-top:10px}
 .ledger{list-style:none;text-align:center;display:grid;justify-content:center;max-height:210px;overflow-y:auto}.ledger small{display:block;color:var(--ink);font-size:15px;line-height:1.2}.ledger .eq{margin:0}.ledger .off .eq{color:var(--graphite)}.ledger .off small{color:var(--hot);font-weight:700}
+.net .count{text-align:center;font-size:19px}.net .grip{cursor:grab}.net .controls .row{gap:10px 26px}.net .controls .row .row{gap:8px}
 .share{display:flex;gap:6px;align-items:center}
 .aside{background:var(--box-plain) center/100% 100% no-repeat;padding:14px 18px;text-align:center;width:100%;max-width:300px}.aside .pic{max-width:220px}
 .pad{display:grid;gap:14px;justify-items:center}.padbox{width:100%;max-width:330px}

@@ -20,7 +20,7 @@ Then open http://localhost:8000. Any static host works, including GitHub Pages.
 |---|---|
 | Opening (counting) | Playable |
 | World map: 10 islands, 52 topics | All visible; unwritten topics are pencilled in |
-| Place value, Adding and subtracting, Fractions, Solving equations | Complete lessons |
+| Place value, Adding and subtracting, Multiplying and dividing, Fractions, Solving equations | Complete lessons |
 | Placement check, spaced review, saved progress | Working |
 
 Progress is stored in the browser's `localStorage`. Nothing leaves the device.
@@ -30,7 +30,7 @@ Progress is stored in the browser's `localStorage`. Nothing leaves the device.
 ```
 js/lessons/      what is taught: text, questions, hints, misconceptions (plain data, no DOM)
 js/engine/       how it is taught: lesson player, adaptive difficulty, progress, sound, drawing
-js/instruments/  what you handle: star threading, shelves, river slabs, balance, number pad, choices
+js/instruments/  what you handle: star threading, shelves, star nets, river slabs, balance, number pad, choices
 js/world/        curriculum and its dependencies, map, opening, placement check
 ```
 
