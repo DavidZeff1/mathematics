@@ -18,6 +18,8 @@ export function side({ x = 0, y = 0, n = 0 }) {
 }
 export const equation = (l, r, sign = '=') => eq(`${side(l)} ${sign} ${side(r)}`);
 const ones = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+/** a grid of numbers in square brackets, given by rows */
+export const mat = rows => `<span class="mat" role="img" aria-label="the matrix with rows ${rows.map(r => words(r.join(', '))).join(' and ')}" style="--n:${rows[0].length}">${rows.flat().map(v => `<i>${v}</i>`).join('')}</span>`;
 export const word = n => ones[n] ?? String(n);
 export const some = (n, thing, many = thing + 's') => `${n} ${n === 1 ? thing : many}`;
 

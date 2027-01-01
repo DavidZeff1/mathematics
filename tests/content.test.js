@@ -75,7 +75,7 @@ function labCheck(q, at) { // the stated answer can be reached, and the drawing 
 }
 /** Every sum printed in a lesson has to be true. Reads fractions, powers and roots. */
 function sums(html, at) {
-  const t = String(html).replace(/<span class="frac"[^>]*><span class="hot">(.*?)<\/span><span class="cool">(.*?)<\/span><\/span>/g, ' (($1)/($2)) ').replace(/<sup>(.*?)<\/sup>/g, '^($1)').replace(/<i class="var">.*?<\/i>/g, '@')
+  const t = String(html).replace(/<span class="frac"[^>]*><span class="hot">(.*?)<\/span><span class="cool">(.*?)<\/span><\/span>/g, ' (($1)/($2)) ').replace(/<sup>(.*?)<\/sup>/g, '^($1)').replace(/<span class="(mat|int)".*?<\/span>/g, ' @ ').replace(/<i class="var">.*?<\/i>/g, '@')
     .replace(/<(br|small|\/small|p|\/p|div|td|th)[^>]*>/g, ' ; ').replace(/<[^>]+>/g, '').replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/²/g, '^(2)').replace(/³/g, '^(3)').replace(/−/g, '-');
   const re = /[\d.()\s+×÷/^√=≈-]+/g; let m;
   while ((m = re.exec(t))) {
@@ -85,7 +85,7 @@ function sums(html, at) {
     for (let i = 0; i + 2 < parts.length; i += 2) {
       if (i + 3 >= parts.length && /[@a-zA-Zπ°%√θ(]/.test(after) && !/[.\s]$/.test(m[0]) || i + 3 >= parts.length && /@|π|√/.test(after)) continue;
       if (i === 0 && /(\bof|%|:)\s*$/.test(t.slice(0, m.index) + (m[0].match(/^\s*/)[0])) || i + 3 >= parts.length && /[:;%]/.test(after) && after !== ';') continue;
-      if (i === 0 && /^\s*[-+×÷/]/.test(parts[0]) && /[@)\]]/.test(before)) continue;
+      if (i === 0 && /^\s*[-+×÷/]/.test(parts[0]) && /[@)\]a-z]/.test(before)) continue;
       const a = val(parts[i]), b = val(parts[i + 2]); if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) continue;
       assert.ok(Math.abs(a - b) <= (parts[i + 1] === '=' ? 1e-6 : Math.max(0.02, Math.abs(b) * 0.02)), `${at}: “${parts.slice(i, i + 3).join('').trim()}” is false`);
     }

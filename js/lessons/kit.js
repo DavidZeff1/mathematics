@@ -2,7 +2,7 @@
 import { shuffle } from '../engine/sketch.js';
 import { frac, eq, X } from '../engine/notation.js';
 export { int, pick, shuffle } from '../engine/sketch.js';
-export { frac, hot, cool, X, Y, eq, some, word } from '../engine/notation.js';
+export { frac, hot, cool, X, Y, eq, some, word, mat } from '../engine/notation.js';
 
 /* ---------- writing numbers ---------- */
 export const round = (n, d = 6) => +(+n).toFixed(d);

@@ -56,7 +56,7 @@ export function linePic({ lo, hi, tick = 1, every = tick, hops = [], marks = [],
 /* ---------- the plane ---------- */
 /** items: seg, arrow, curve, poly, circ, arc, square, pt, txt. Colours are names in TINT. */
 export function planePic(p) {
-  const { x: [x0, x1], y: [y0, y1], items, axes = true, grid = axes, label = 'A drawing' } = p, F = frameOf(p), { X, Y, h } = F;
+  const { x: [x0, x1], y: [y0, y1], items, axes = true, ticks = axes, grid = axes, label = 'A drawing' } = p, F = frameOf(p), { X, Y, h } = F;
   let s = '';
   const sx = p.step?.[0] ?? nice(x1 - x0), sy = p.step?.[1] ?? (p.h ? nice(y1 - y0) : sx);
   const from = (a, b) => Math.ceil(a / b - 1e-9) * b;
@@ -70,14 +70,14 @@ export function planePic(p) {
   let top = '';
   if (axes) {
     s += ink(`M${X(x0) - 6} ${f(Y(ay))}H${X(x1) + 6}M${f(X(ax))} ${f(Y(y0) + 6)}V${f(Y(y1) - 6)}`, 2.2);
-    for (let v = from(x0, sx); v <= x1 + 1e-9; v += sx) if (Math.abs(v) > 1e-9 || y0 >= 0) top += text(X(v), Y(ay) + 17, p.xnames?.[num(v)] ?? num(v), { size: 13.5, cls: 'tick' });
-    for (let v = from(y0, sy); v <= y1 + 1e-9; v += sy) if (Math.abs(v) > 1e-9) top += text(X(ax) - 6, Y(v) + 5, num(v), { size: 13.5, anchor: 'end', cls: 'tick' });
+    if (ticks) for (let v = from(x0, sx); v <= x1 + 1e-9; v += sx) if (Math.abs(v) > 1e-9 || y0 >= 0) top += text(X(v), Y(ay) + 17, p.xnames?.[num(v)] ?? num(v), { size: 13.5, cls: 'tick' });
+    if (ticks) for (let v = from(y0, sy); v <= y1 + 1e-9; v += sy) if (Math.abs(v) > 1e-9) top += text(X(ax) - 6, Y(v) + 5, num(v), { size: 13.5, anchor: 'end', cls: 'tick' });
     if (p.names) top += text(X(x1) + 4, Y(ay) - 9, p.names[0], { size: 16, cls: 'bold', anchor: 'end' }) + text(X(ax) + 9, Y(y1) + 2, p.names[1], { size: 16, cls: 'bold', anchor: 'start' });
   }
   const P = ([a, b]) => [X(a), Y(b)], path = pts => pts.map((q, i) => `${i ? 'L' : 'M'}${f(X(q[0]))} ${f(Y(q[1]))}`).join('');
   items.forEach((it, i) => {
     const w = it.w ?? 2.4, dash = it.dash ? 'dash' : '', c = it.c;
-    if (it.seg || it.arrow) {
+    if (it.thin) { const [a, b, a2, b2] = it.seg; s += `<path d="M${f(X(a))} ${f(Y(b))}L${f(X(a2))} ${f(Y(b2))}" class="gridline"/>`; } else if (it.seg || it.arrow) {
       const [a, b, a2, b2] = it.seg ?? it.arrow, pts = [P([a, b]), P([a2, b2])], d = straight(pts, i + 7);
       s += (c ? `<path d="${d}" fill="none" stroke="${TINT[c]}" stroke-width="8" stroke-linecap="round"/>` : '') + ink(d, w, dash);
       if (it.arrow && Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) > 3) s += head(...pts[0], ...pts[1], w);
@@ -116,7 +116,7 @@ export function chartPic({ bars, max = Math.max(1, ...bars.map(b => b[1])), mark
   bars.forEach(([label, v, c = 'cool'], i) => {
     const x = 20 + i * w, y = base - v / max * H, g = Math.min(8, w * 0.12), d = straight([[x + g, y], [x + w - g, y], [x + w - g, base], [x + g, base]], i + 3, true, 0.5);
     if (v > 0) s += fill(d, c) + ink(d, 1.7);
-    if (values && w > 21) s += text(x + w / 2, y - 7, `${num(v)}${unit}`, { size: 15, cls: 'bold' });
+    if (values && w > 21) s += text(x + w / 2, mark !== undefined && base - y > 30 ? y + 20 : y - 7, `${num(v)}${unit}`, { size: 15, cls: 'bold' });
     if (w > 21 || i % 2 === 0) s += text(x + w / 2, base + 20, label, { size: w > 34 ? 16 : 13 });
   });
   s += ink(`M12 ${base}H${W - 8}`, 2.4); if (mark !== undefined) s += `<path class="ghost strong" d="M12 ${f(base - mark / max * H)}H${W - 8}"/>`;
